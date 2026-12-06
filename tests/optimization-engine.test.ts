@@ -10,7 +10,7 @@ import { optimizePrompt } from '../src/services/optimization-service.ts'
 
 const engine = new LocalOptimizationEngine()
 
-function request(originalText: string, style: OptimizationRequest['style'] = 'structured'): OptimizationRequest {
+function request(originalText: string, style: OptimizationRequest['style'] = 'auto'): OptimizationRequest {
   return {
     originalText,
     locale: 'en',
@@ -29,7 +29,7 @@ test('optimizes English through the async engine contract with complete result f
   assert.equal(result.detectedType, 'content')
   assert.equal(result.engineId, 'local-rule-v1')
   assert.ok(result.improvedText.length > result.originalText.length)
-  assert.deepEqual(result.metadata, { platform: 'chatgpt', style: 'structured' })
+  assert.deepEqual(result.metadata, { platform: 'chatgpt', style: 'auto' })
 })
 
 test('optimizes Chinese and keeps category detection behind the same contract', async () => {

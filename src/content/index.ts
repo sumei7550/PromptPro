@@ -3,12 +3,14 @@ import { FloatingButton } from './floating-button'
 import type { Platform } from '@/shared/types'
 import { consumeFreeAiImproves, getFreeUsageState, initializeLocale, getSettings, recordOptimization } from '@/shared/storage'
 import { getLocale, setLocale, t } from '@/shared/i18n'
-import { getOptimizationMode, previewOptimization } from './preview'
+import { getOptimizationMode, previewOptimization, type PreviewVersion } from './preview'
 import { ChatGPTAdapter } from './platforms/chatgpt'
 import { ChatGPTInputLifecycle } from './lifecycle'
 import { optimizePrompt } from '@/services/optimization-service'
-import { classifyOptimizationError, hasPromptInput, type ImproveErrorKind } from './improve-flow'
+import { classifyOptimizationError, type ImproveErrorKind } from './improve-flow'
 import { PromptPanel } from './prompt-panel'
+import { generateRefinedPrompt, generateRefineQuestions } from '@/services/refine-service'
+import { runRefineWizard } from './refine-ui'
 
 function showToast(message: string, type: 'info' | 'error' = 'info', action?: { label: string; onClick: () => void }) {
   const existing = document.getElementById('promptpro-toast')
@@ -64,6 +66,7 @@ function getOptimizationErrorMessage(error: unknown): string {
 async function init() {
   const platform = detectPlatform()
   if (!platform) return
+  const activePlatform = platform
 
   try {
     setLocale(await initializeLocale())
@@ -82,6 +85,90 @@ async function init() {
 
   let improveInFlight = false
   const promptPanel = new PromptPanel()
+
+  const runRefine = async (
+    sourcePrompt: string,
+    inputSnapshot: ReturnType<typeof platform.readInput>,
+    existingVersions: readonly PreviewVersion[] = [],
+    mount = promptPanel.handoff(),
+    sourceVersionId = 'original',
+  ): Promise<void> => {
+    const usage = await getFreeUsageState()
+    if (usage.quotaExhausted) {
+      if (!mount) {
+        promptPanel.open({
+          locale: getLocale(), getPrompt: () => platform.readInput()?.text ?? '',
+          onImprove: () => { void runImprove() },
+          onRefine: () => undefined,
+          onClose: () => floatingBtn.setPanelOpen(false), remaining: 0, resetAt: usage.resetAt,
+        })
+      }
+      promptPanel.showQuotaExhausted(usage.resetAt)
+      return
+    }
+
+    const locale = getLocale()
+    const wizard = await runRefineWizard({
+      sourcePrompt,
+      locale,
+      remaining: usage.remaining,
+      resetAt: usage.resetAt,
+      mount,
+      loadQuestions: () => generateRefineQuestions({ prompt: sourcePrompt, locale, platform: platform.name as Platform }),
+      submitAnswers: async answers => {
+        const currentUsage = await getFreeUsageState()
+        if (currentUsage.quotaExhausted) throw Object.assign(new Error('Free AI Improve quota exhausted.'), { code: 'quota-exhausted' })
+        const generated = await generateRefinedPrompt({ sourcePrompt, answers, locale, platform: platform.name as Platform })
+        await consumeFreeAiImproves(1)
+        return {
+          ...generated,
+          metadata: { ...(generated.metadata ?? {}), refineSourceVersionId: sourceVersionId },
+        }
+      },
+    })
+    if (wizard.decision === 'cancel') {
+      floatingBtn.setState('idle')
+      if (wizard.destination === 'improve') {
+        await openMainPanel()
+      } else {
+        floatingBtn.setPanelOpen(false)
+      }
+      return
+    }
+
+    const settings = await getSettings()
+    const nextUsage = await getFreeUsageState()
+    const preview = await previewOptimization(
+      inputSnapshot?.text.trim() || sourcePrompt,
+      wizard.result,
+      locale,
+      nextUsage.remaining,
+      nextUsage.resetAt,
+      settings.optimizeStyle,
+      style => optimizePrompt({ originalText: sourcePrompt, locale, platform: platform.name as Platform, style }),
+      async result => { if (getOptimizationMode(result) === 'ai') await consumeFreeAiImproves(1) },
+      improvedText => platform.replaceInput(improvedText, inputSnapshot ?? undefined),
+      null,
+      existingVersions,
+    )
+    if (preview.decision === 'refine') {
+      await runRefine(preview.sourceText, inputSnapshot, preview.versions, null, preview.sourceVersionId)
+      return
+    }
+    if (preview.decision === 'apply') {
+      await recordOptimization({ originalText: inputSnapshot?.text.trim() || sourcePrompt, optimizedText: preview.text, style: preview.style })
+      floatingBtn.setState('success')
+      showToast(t('toast.optimized'), 'info', {
+        label: t('btn.undo'),
+        onClick: () => { void platform.replaceInput(inputSnapshot?.text ?? sourcePrompt, preview.replacementSnapshot) },
+      })
+    } else {
+      floatingBtn.setState('idle')
+      floatingBtn.focus()
+    }
+    floatingBtn.setPanelOpen(false)
+  }
+
   const runImprove = async (): Promise<void> => {
     if (improveInFlight) return
     const inputSnapshot = platform.readInput()
@@ -91,6 +178,11 @@ async function init() {
       return
     }
 
+    // Validate the live platform input before switching the panel to loading.
+    // Some host editors can report an empty snapshot during a DOM update; in
+    // that case keep the panel actionable instead of leaving it stuck in a
+    // loading state.
+    promptPanel.setLoading()
     improveInFlight = true
     floatingBtn.setState('loading')
 
@@ -134,6 +226,10 @@ async function init() {
         async improvedText => platform.replaceInput(improvedText, inputSnapshot ?? undefined),
         promptPanelMount,
       )
+      if (preview.decision === 'refine') {
+        await runRefine(preview.sourceText, inputSnapshot, preview.versions, null, preview.sourceVersionId)
+        return
+      }
       if (preview.decision === 'cancel') {
         floatingBtn.setState('idle')
         floatingBtn.focus()
@@ -160,27 +256,67 @@ async function init() {
     }
   }
 
-  floatingBtn.onClick(() => {
-    void getFreeUsageState().then(usage => {
+  async function openMainPanel(initialMode: 'improve' | 'refine' = 'improve'): Promise<void> {
+    const usage = await getFreeUsageState()
     floatingBtn.setPanelOpen(true)
     promptPanel.open({
       locale: getLocale(),
-      getPrompt: () => platform.readInput()?.text ?? '',
+      getPrompt: () => activePlatform.readInput()?.text ?? '',
       onImprove: () => { void runImprove() },
+      onRefine: () => {
+        if (improveInFlight) return
+        const snapshot = activePlatform.readInput()
+        const sourcePrompt = snapshot?.text.trim() ?? ''
+        if (!sourcePrompt) return
+        improveInFlight = true
+        void runRefine(sourcePrompt, snapshot).catch(error => {
+          console.error('[PromptPro] refine failed', error)
+          promptPanel.close()
+          floatingBtn.setState('error')
+          showToast(getOptimizationErrorMessage(error), 'error')
+        }).finally(() => { improveInFlight = false })
+      },
+      initialMode,
       onClose: () => floatingBtn.setPanelOpen(false),
       remaining: usage.remaining,
       resetAt: usage.resetAt,
     })
     if (usage.quotaExhausted) {
       promptPanel.showQuotaExhausted(usage.resetAt)
-    } else if (hasPromptInput(platform.readInput()?.text)) {
-      promptPanel.setLoading()
-      void runImprove()
     }
-    })
+  }
+
+  floatingBtn.onClick(() => {
+    void openMainPanel()
+  })
+
+  floatingBtn.onRefine(() => {
+    const snapshot = activePlatform.readInput()
+    const sourcePrompt = snapshot?.text.trim() ?? ''
+    if (!sourcePrompt) {
+      void openMainPanel('refine')
+      return
+    }
+    if (improveInFlight) return
+    improveInFlight = true
+    void runRefine(sourcePrompt, snapshot).catch(error => {
+      console.error('[PromptPro] refine failed', error)
+      promptPanel.close()
+      floatingBtn.setState('error')
+      showToast(getOptimizationErrorMessage(error), 'error')
+    }).finally(() => { improveInFlight = false })
   })
 
   chrome.runtime.onMessage.addListener((message) => {
+    if (message.type === 'PROMPTPRO_OPEN_IMPROVE') {
+      const text = typeof message.payload?.text === 'string' ? message.payload.text.trim() : ''
+      if (!text) return
+      void platform.replaceInput(text).then(result => {
+        if (result.success) floatingBtn.trigger()
+      })
+      return
+    }
+
     if (message.type === 'INSERT_TEMPLATE') {
       void platform.replaceInput(message.payload.text).then(result => {
         if (!result.success) console.warn(`[PromptPro] template insertion failed: ${result.reason}`)

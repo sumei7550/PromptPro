@@ -29,16 +29,19 @@ import { termsContent as enTermsContent } from "@/content/en/terms";
 import { termsContent as zhTermsContent } from "@/content/zh-CN/terms";
 import { FaqStructuredData, HomepageStructuredData, LandingFaqStructuredData } from "@/components/seo/structured-data";
 import { getLandingFaq, SeoLandingPage, type SeoLandingKind } from "@/components/seo-pages/seo-landing-page";
+import { PricingPage } from "@/components/pricing/pricing-page";
+import { pricingContent as enPricingContent } from "@/content/en/pricing";
+import { pricingContent as zhPricingContent } from "@/content/zh-CN/pricing";
 
-const pages = new Set(["features", "privacy", "platforms", "templates", "faq", "support", "terms"]);
+const pages = new Set(["features", "privacy", "platforms", "templates", "pricing", "faq", "support", "terms"]);
 const landingPages = new Map<string, SeoLandingKind>([
   ["prompt-optimizer", "prompt-optimizer"],
   ["json-prompt-generator", "json-prompt-generator"],
   ["chatgpt-prompt-optimizer", "chatgpt-prompt-optimizer"],
 ]);
 const paths = [
-  ["features"], ["privacy"], ["platforms"], ["templates"], ["faq"], ["support"], ["terms"],
-  ["zh-CN"], ["zh-CN", "features"], ["zh-CN", "privacy"],
+  ["features"], ["privacy"], ["platforms"], ["templates"], ["pricing"], ["faq"], ["support"], ["terms"],
+  ["zh-CN"], ["zh-CN", "features"], ["zh-CN", "privacy"], ["zh-CN", "pricing"],
   ["zh-CN", "platforms"], ["zh-CN", "templates"], ["zh-CN", "faq"], ["zh-CN", "support"], ["zh-CN", "terms"],
   ["tools", "prompt-optimizer"], ["tools", "json-prompt-generator"], ["use-cases", "chatgpt-prompt-optimizer"],
   ["zh-CN", "tools", "prompt-optimizer"], ["zh-CN", "tools", "json-prompt-generator"], ["zh-CN", "use-cases", "chatgpt-prompt-optimizer"],
@@ -80,5 +83,6 @@ export default async function SegmentsPage({ params }: SegmentsPageProps) {
   const faqContent = isChinese ? zhFaqContent : enFaqContent;
   const supportContent = isChinese ? zhSupportContent : enSupportContent;
   const termsContent = isChinese ? zhTermsContent : enTermsContent;
-  return <>{page === "faq" && <FaqStructuredData content={faqContent} locale={locale} path={pathname} />}<SiteHeader locale={locale} pathname={pathname} />{page === "features" ? <FeaturesPage locale={locale} content={content} /> : page === "privacy" ? <PrivacyPage locale={locale} content={privacyContent} /> : page === "platforms" ? <PlatformsPage locale={locale} content={platformsContent} /> : page === "templates" ? <TemplatesPage locale={locale} content={templatesContent} /> : page === "faq" ? <FaqPage locale={locale} content={faqContent} /> : page === "support" ? <SupportPage locale={locale} content={supportContent} /> : page === "terms" ? <TermsPage locale={locale} content={termsContent} /> : <TodoPage locale={locale} path={pathname} />}<SiteFooter locale={locale} /></>;
+  const pricingContent = isChinese ? zhPricingContent : enPricingContent;
+  return <>{page === "faq" && <FaqStructuredData content={faqContent} locale={locale} path={pathname} />}<SiteHeader locale={locale} pathname={pathname} />{page === "features" ? <FeaturesPage locale={locale} content={content} /> : page === "privacy" ? <PrivacyPage locale={locale} content={privacyContent} /> : page === "platforms" ? <PlatformsPage locale={locale} content={platformsContent} /> : page === "templates" ? <TemplatesPage locale={locale} content={templatesContent} /> : page === "pricing" ? <PricingPage locale={locale} content={pricingContent} /> : page === "faq" ? <FaqPage locale={locale} content={faqContent} /> : page === "support" ? <SupportPage locale={locale} content={supportContent} /> : page === "terms" ? <TermsPage locale={locale} content={termsContent} /> : <TodoPage locale={locale} path={pathname} />}<SiteFooter locale={locale} /></>;
 }

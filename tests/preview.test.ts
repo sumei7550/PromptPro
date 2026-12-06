@@ -29,3 +29,17 @@ test('result preview keeps the same desktop panel contract as the empty prompt p
   assert.match(source, /\.panel\.maximized \{[\s\S]*?inset: 60px !important;/)
   assert.match(source, /\.panel\.maximized \{ inset: 8px !important; \}/)
 })
+
+test('empty prompt keeps Refine available as an empty-state mode', () => {
+  const source = readFileSync(new URL('../src/content/prompt-panel.ts', import.meta.url), 'utf8')
+  assert.match(source, /let selectedMode: 'improve' \| 'refine' = options\.initialMode \?\? 'improve'/)
+  assert.match(source, /primary\.hidden = !hasPrompt \|\| !isImproveMode/)
+  assert.doesNotMatch(source, /refineMode\.disabled = !hasPrompt/)
+  assert.match(source, /if \(options\.getPrompt\(\)\.trim\(\)\) options\.onRefine\(\)/)
+})
+
+test('floating Refine entry is wired to its own callback', () => {
+  const source = readFileSync(new URL('../src/content/floating-button.ts', import.meta.url), 'utf8')
+  assert.match(source, /menuGrid\.addEventListener\('click', \(\) => this\.onRefineCallback\?\.\(\)\)/)
+  assert.match(source, /onRefine\(callback: \(\) => void\): void/)
+})

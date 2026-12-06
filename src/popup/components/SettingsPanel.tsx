@@ -9,14 +9,14 @@ interface Props {
 }
 
 export function SettingsPanel({ locale, onLocaleChange, onBack }: Props) {
-  const [style, setStyle] = useState<OptimizeStyle>('structured')
+  const [style, setStyle] = useState<OptimizeStyle>('auto')
   useEffect(() => { getSettings().then(settings => setStyle(settings.optimizeStyle)) }, [])
   const handleLocaleChange = (newLocale: Locale) => {
     onLocaleChange(newLocale)
     saveSettings({ locale: newLocale, localeSetByUser: true })
   }
 
-  const styles: OptimizeStyle[] = ['concise', 'professional', 'structured', 'deep-analysis', 'content-creation', 'code']
+  const styles: OptimizeStyle[] = ['auto', 'concise', 'professional', 'structured', 'deep-analysis', 'content-creation', 'code']
 
   const handleKoFiSupport = () => {
     const confirmed = window.confirm(
@@ -27,6 +27,10 @@ export function SettingsPanel({ locale, onLocaleChange, onBack }: Props) {
     if (confirmed) {
       window.open('https://ko-fi.com/sumei7550', '_blank')
     }
+  }
+
+  const openPricing = () => {
+    chrome.runtime.sendMessage({ type: 'OPEN_PRICING' })
   }
 
   return (
@@ -43,6 +47,28 @@ export function SettingsPanel({ locale, onLocaleChange, onBack }: Props) {
       </header>
 
       <div className="flex-1 p-4 space-y-4">
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-amber-900">
+                {locale === 'zh' ? '升级到 PromptPro Pro' : 'Upgrade to PromptPro Pro'}
+              </h3>
+              <p className="mt-1 text-xs leading-5 text-amber-800">
+                {locale === 'zh'
+                  ? '获得更高的 AI 优化额度和完整产品能力。'
+                  : 'Get higher AI optimization limits and the full product experience.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={openPricing}
+              className="shrink-0 rounded-md bg-amber-500 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-300"
+            >
+              {locale === 'zh' ? '查看方案' : 'View plans'}
+            </button>
+          </div>
+        </div>
+
         <div className="bg-white rounded-lg p-4 border border-gray-100">
           <h3 className="text-sm font-medium text-gray-700 mb-3">
             {locale === 'zh' ? '语言 / Language' : 'Language / 语言'}
@@ -74,7 +100,7 @@ export function SettingsPanel({ locale, onLocaleChange, onBack }: Props) {
         <div className="bg-white rounded-lg p-4 border border-gray-100">
           <h3 className="text-sm font-medium text-gray-700 mb-2">{locale === 'zh' ? '优化风格' : 'Optimization style'}</h3>
           <select value={style} onChange={event => { const next = event.target.value as OptimizeStyle; setStyle(next); saveSettings({ optimizeStyle: next }) }} className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-700">
-            {styles.map(value => <option key={value} value={value}>{locale === 'zh' ? ({ concise: '简洁', professional: '专业', structured: '结构化', 'deep-analysis': '深度分析', 'content-creation': '内容创作', code: '适合代码' }[value]) : ({ concise: 'Concise', professional: 'Professional', structured: 'Structured', 'deep-analysis': 'Deep analysis', 'content-creation': 'Content creation', code: 'Code' }[value])}</option>)}
+            {styles.map(value => <option key={value} value={value}>{locale === 'zh' ? ({ auto: '自动', concise: '简洁', professional: '专业', structured: '结构化', 'deep-analysis': '深度分析', 'content-creation': '内容创作', code: '适合代码' }[value]) : ({ auto: 'Auto', concise: 'Concise', professional: 'Professional', structured: 'Structured', 'deep-analysis': 'Deep analysis', 'content-creation': 'Content creation', code: 'Code' }[value])}</option>)}
           </select>
         </div>
 

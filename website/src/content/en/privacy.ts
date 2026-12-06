@@ -29,7 +29,7 @@ export const privacyContent: PrivacyContent = {
     {
       title: "3. Prompt Processing",
       paragraphs: [
-        "When you request AI optimization, PromptPro sends the current prompt and the minimum optimization settings (language, style, and target platform) to the PromptPro API, which forwards the request to DeepSeek. The request excludes page DOM, cookies, conversation history, saved prompts, stored optimization history, and unrelated page content.",
+        "When you request AI optimization, PromptPro sends the current prompt and the minimum optimization settings (language, style, and target platform) to the PromptPro API, which forwards the request to DeepSeek. When you use Refine, it also sends the answers you explicitly provide to the generated questions. The request excludes page DOM, cookies, conversation history, saved prompts, stored optimization history, and unrelated page content.",
         "If the AI service has a network, timeout, malformed-response, or service failure, PromptPro may use its bundled local-rule fallback. Template search and template-variable replacement remain local in the extension.",
         "PromptPro writes text back to the relevant page input when you request an optimization or template insertion. It does not automatically submit an AI message on your behalf.",
       ],
@@ -57,7 +57,7 @@ export const privacyContent: PrivacyContent = {
     {
       title: "6. Network Requests",
       paragraphs: [
-        "AI optimization sends only the current prompt and minimum request settings to the PromptPro API and DeepSeek. The server implementation does not intentionally persist prompt bodies in an application database or include them in application logs. DeepSeek processes requests under its own applicable terms and data practices.",
+        "AI optimization sends only the current prompt, minimum request settings, and—when you use Refine—the answers you explicitly provide to the PromptPro API and DeepSeek. The server implementation does not intentionally persist prompt bodies or Refine answers in an application database or include their text in application logs. DeepSeek processes requests under its own applicable terms and data practices.",
         "The extension does not send saved templates, stored history, settings collections, cookies, DOM, full conversations, or unrelated page content with an optimization request. It does not include extension analytics or telemetry transport.",
         "PromptPro may open external pages when you choose to follow an available link, such as the developer's Ko-fi support page or GitHub repository. Those navigations are user-triggered, and PromptPro does not append your prompt, template, or history content to those links.",
       ],

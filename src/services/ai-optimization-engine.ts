@@ -51,6 +51,7 @@ function isErrorCode(value: unknown): value is OptimizationErrorCode {
     'timeout',
     'malformed-response',
     'engine-failed',
+    'quota-exhausted',
     'cancelled',
   ].includes(String(value))
 }
@@ -59,7 +60,7 @@ function mapRequest(request: Readonly<OptimizationRequest>): Readonly<Record<str
   return {
     originalText: request.originalText,
     locale: request.locale,
-    style: request.style ?? 'structured',
+    style: request.style ?? 'auto',
     platform: request.platform,
   }
 }
@@ -107,7 +108,7 @@ function mapResponse(
     metadata: {
       ...(metadata ?? {}),
       platform: request.platform,
-      style: request.style ?? 'structured',
+      style: request.style ?? 'auto',
     },
   }
 }

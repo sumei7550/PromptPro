@@ -11,7 +11,7 @@ export const CATEGORIES = [
 
 export const DEFAULT_SETTINGS = {
   locale: 'en' as const,
-  optimizeStyle: 'structured' as const,
+  optimizeStyle: 'auto' as const,
   freeAiImproveUsed: 0,
   dailyUsage: 0,
   lastResetDate: new Date().toISOString().split('T')[0],

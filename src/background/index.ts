@@ -1,9 +1,18 @@
 import { getFreeUsageState } from '@/shared/storage'
 import { PRICING_URL } from '@/shared/constants'
-import { requestPromptProOptimization } from '@/services/promptpro-api-client'
+import {
+  requestPromptProOptimization,
+  requestPromptProRefineQuestions,
+  requestPromptProRefinement,
+} from '@/services/promptpro-api-client'
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({ id: 'save-selection-as-template', title: 'Save selection as PromptPro template', contexts: ['selection'] })
+})
+
+chrome.action.onClicked.addListener(async (tab) => {
+  if (tab.windowId === undefined) return
+  await chrome.sidePanel.open({ windowId: tab.windowId })
 })
 
 chrome.contextMenus.onClicked.addListener((info) => {
@@ -15,6 +24,16 @@ chrome.contextMenus.onClicked.addListener((info) => {
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'PROMPTPRO_AI_OPTIMIZE') {
     handleAiOptimize(message.payload).then(sendResponse)
+    return true
+  }
+
+  if (message.type === 'PROMPTPRO_REFINE_QUESTIONS') {
+    handleRefineRequest(message.payload, requestPromptProRefineQuestions).then(sendResponse)
+    return true
+  }
+
+  if (message.type === 'PROMPTPRO_REFINE') {
+    handleRefineRequest(message.payload, requestPromptProRefinement).then(sendResponse)
     return true
   }
 
@@ -42,6 +61,20 @@ async function handleAiOptimize(payload: Readonly<Record<string, unknown>>) {
     return { ok: false, error: { code: 'quota-exhausted', message: 'Free AI Improve quota exhausted.' } }
   }
   return requestPromptProOptimization(payload).catch(() => ({
+    ok: false,
+    error: { code: 'network-error', message: 'Could not reach the PromptPro API.' },
+  }))
+}
+
+async function handleRefineRequest(
+  payload: Readonly<Record<string, unknown>>,
+  request: (payload: Readonly<Record<string, unknown>>) => Promise<unknown>,
+): Promise<unknown> {
+  const usage = await getFreeUsageState()
+  if (usage.quotaExhausted) {
+    return { ok: false, error: { code: 'quota-exhausted', message: 'Free AI Improve quota exhausted.' } }
+  }
+  return request(payload).catch(() => ({
     ok: false,
     error: { code: 'network-error', message: 'Could not reach the PromptPro API.' },
   }))

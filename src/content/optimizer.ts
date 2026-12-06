@@ -524,7 +524,7 @@ function humanizePrompt(data: PromptData): string {
  * 本地优化主入口（替代旧的 localOptimize）
  * 默认使用 smart 模式，输出自然语言
  */
-export function localOptimize(text: string, style: OptimizeStyle = 'structured'): string {
+export function localOptimize(text: string, style: OptimizeStyle = 'auto'): string {
   return runLocalOptimization(text, style).improvedText
 }
 
@@ -540,7 +540,7 @@ export interface LocalOptimizationOutput {
  */
 export function runLocalOptimization(
   userInput: string,
-  style: OptimizeStyle = 'structured',
+  style: OptimizeStyle = 'auto',
 ): LocalOptimizationOutput {
   if (!userInput || !userInput.trim()) {
     return {
@@ -556,7 +556,7 @@ export function runLocalOptimization(
   const promptData = buildPrompt(trimmed, detectedType, 'smart')
 
   return {
-    improvedText: applyStyle(humanizePrompt(promptData), style, detectedLanguage),
+    improvedText: applyStyle(style === 'auto' ? humanizeAuto(promptData) : humanizePrompt(promptData), style, detectedLanguage),
     detectedLanguage,
     detectedType,
   }
@@ -565,17 +565,18 @@ export function runLocalOptimization(
 /**
  * 智能优化主函数
  */
-export function smartOptimize(userInput: string, mode: string = 'smart', style: OptimizeStyle = 'structured'): string {
+export function smartOptimize(userInput: string, mode: string = 'smart', style: OptimizeStyle = 'auto'): string {
   if (!userInput || !userInput.trim()) return userInput || ''
 
   const trimmed = userInput.trim()
   const category = detectCategory(trimmed)
   const promptData = buildPrompt(trimmed, category, mode)
-  return applyStyle(humanizePrompt(promptData), style, detectLanguage(trimmed))
+  return applyStyle(style === 'auto' ? humanizeAuto(promptData) : humanizePrompt(promptData), style, detectLanguage(trimmed))
 }
 
 function applyStyle(prompt: string, style: OptimizeStyle, lang: OptimizationLanguage): string {
   const guidance: Record<OptimizeStyle, { zh: string; en: string }> = {
+    auto: { zh: '请保留原意，只做必要增强；不要编造规格、事实或未提出的要求。', en: 'Preserve the original intent and make only the minimum sufficient improvements. Do not invent specifications, facts, or unstated requirements.' },
     concise: { zh: '请保持简洁，优先给出结论和必要步骤，避免冗余。', en: 'Keep the response concise. Prioritize the conclusion and necessary steps; avoid redundancy.' },
     professional: { zh: '请使用专业、准确、克制的表达，明确说明假设和限制。', en: 'Use precise, professional, and measured language. State assumptions and limitations clearly.' },
     structured: { zh: '请使用清晰的层级、编号或列表组织输出。', en: 'Organize the output with clear hierarchy, numbering, or bullet points.' },
@@ -584,6 +585,21 @@ function applyStyle(prompt: string, style: OptimizeStyle, lang: OptimizationLang
     code: { zh: '请提供可运行、可维护的代码，并说明关键实现、边界情况和测试方法。', en: 'Provide runnable, maintainable code and explain key implementation choices, edge cases, and testing.' },
   }
   return `${prompt}\n\n${guidance[style][lang]}`
+}
+
+/** Default fallback strategy: polish the request and add only category-safe quality guidance. */
+function humanizeAuto(data: PromptData): string {
+  const { userInput, category, lang } = data
+  const base = polishInput(userInput, lang)
+  const guidance: Record<string, { zh: string; en: string }> = {
+    writing: { zh: '保持叙事或内容自然、清晰，并根据已提供的信息完成任务；未提供的体裁、长度和受众保持开放。', en: 'Keep the writing clear and engaging. Use the information provided, and leave genre, length, and audience open unless specified.' },
+    content: { zh: '围绕用户提供的主题创作清晰、自然的内容；不要编造产品或受众事实。', en: 'Create clear, natural content around the provided topic; do not invent product or audience facts.' },
+    coding: { zh: '将任务实现为清晰、可复用的结果，并考虑必要的验证、加载和错误处理；未指定的技术选择保持开放。', en: 'Produce a clear, reusable implementation and consider necessary validation, loading, and error handling; leave unspecified technical choices open.' },
+    research: { zh: '基于证据分析，并区分已确认事实、推测和待核实信息；信息不足时只询问关键问题。', en: 'Analyze the request based on evidence and distinguish facts, inferences, and unknowns; ask only critical questions when needed.' },
+    general: { zh: '明确目标和必要的输出要求；保留未提供的信息，不要擅自增加规格。', en: 'Clarify the goal and necessary output requirements while leaving unprovided details open.' },
+  }
+  const selected = guidance[category] ?? guidance.general
+  return `${base}\n\n${selected[lang]}`
 }
 
 /**

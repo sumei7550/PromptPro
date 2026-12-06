@@ -236,6 +236,8 @@ interface PromptPanelOptions {
   locale: Locale
   getPrompt: () => string
   onImprove: () => void
+  onRefine: () => void
+  initialMode?: 'improve' | 'refine'
   onClose?: () => void
   remaining?: number
   resetAt?: number
@@ -294,7 +296,12 @@ export class PromptPanel {
     improveMode.className = 'mode active'
     improveMode.setAttribute('aria-pressed', 'true')
     improveMode.innerHTML = `<span class="mode-icon" aria-hidden="true">✨</span><span>${tx('panel.improve')}</span>`
-    modes.appendChild(improveMode)
+    const refineMode = document.createElement('button')
+    refineMode.type = 'button'
+    refineMode.className = 'mode'
+    refineMode.setAttribute('aria-pressed', 'false')
+    refineMode.innerHTML = `<span class="mode-icon" aria-hidden="true">🚀</span><span>${tx('panel.refine')}</span>`
+    modes.append(improveMode, refineMode)
 
     const utilities = document.createElement('div')
     utilities.className = 'utilities'
@@ -502,6 +509,7 @@ export class PromptPanel {
     this.host = host
 
     let maximized = false
+    let selectedMode: 'improve' | 'refine' = options.initialMode ?? 'improve'
     let restorePosition: { left: number; top: number } | null = null
     let dragState: { pointerId: number; startX: number; startY: number; left: number; top: number } | null = null
 
@@ -572,9 +580,14 @@ export class PromptPanel {
       const hasPrompt = options.getPrompt().trim().length > 0
       title.textContent = hasPrompt ? tx('panel.readyTitle') : tx('panel.emptyTitle')
       description.textContent = hasPrompt ? tx('panel.readyDescription') : tx('panel.emptyDescription')
-      primary.textContent = hasPrompt ? tx('panel.improvePrompt') : tx('panel.waitingForPrompt')
-      primary.hidden = !hasPrompt
-      primary.disabled = !hasPrompt
+      const isImproveMode = selectedMode === 'improve'
+      improveMode.classList.toggle('active', isImproveMode)
+      improveMode.setAttribute('aria-pressed', String(isImproveMode))
+      refineMode.classList.toggle('active', !isImproveMode)
+      refineMode.setAttribute('aria-pressed', String(!isImproveMode))
+      primary.textContent = tx('panel.improvePrompt')
+      primary.hidden = !hasPrompt || !isImproveMode
+      primary.disabled = !hasPrompt || !isImproveMode
     }
     const handleInput = (): void => refresh()
     const dismiss = (): void => {
@@ -594,6 +607,7 @@ export class PromptPanel {
       content.classList.add('loading')
       primary.disabled = true
       improveMode.disabled = true
+      refineMode.disabled = true
       help.disabled = true
       close.focus()
       const revealNextLoadingStatus = (): void => {
@@ -624,6 +638,7 @@ export class PromptPanel {
       quotaUpgrade.textContent = tx('improve.quota.upgrade')
       quotaLater.textContent = tx('improve.quota.later')
       improveMode.disabled = true
+      refineMode.disabled = true
       help.disabled = true
       quotaUpgrade.focus()
     }
@@ -642,7 +657,7 @@ export class PromptPanel {
       }
       if (keyboardEvent.key !== 'Tab') return
       const focusable = tutorialBackdrop.hidden
-        ? [dragHandle, improveMode, fullscreen, close, primary, help].filter(element => !element.disabled && element.getAttribute('aria-disabled') !== 'true')
+        ? [dragHandle, improveMode, refineMode, fullscreen, close, primary, help].filter(element => !element.disabled && element.getAttribute('aria-disabled') !== 'true')
         : [tutorialClose]
       const currentIndex = focusable.indexOf(shadow.activeElement as HTMLButtonElement)
       const nextIndex = keyboardEvent.shiftKey
@@ -652,10 +667,20 @@ export class PromptPanel {
       focusable[nextIndex]?.focus()
     }
 
-    improveMode.addEventListener('click', () => primary.focus())
+    improveMode.addEventListener('click', () => {
+      selectedMode = 'improve'
+      refresh()
+      if (!primary.hidden) primary.focus()
+      else improveMode.focus()
+    })
+    refineMode.addEventListener('click', () => {
+      selectedMode = 'refine'
+      refresh()
+      if (options.getPrompt().trim()) options.onRefine()
+      else refineMode.focus()
+    })
     primary.addEventListener('click', () => {
       if (primary.disabled) return
-      this.setLoadingState?.()
       options.onImprove()
     })
     quotaUpgrade.addEventListener('click', () => {

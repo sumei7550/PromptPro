@@ -1,9 +1,12 @@
 import type { OptimizationApiResponse } from './ai-optimization-engine.ts'
 
 const PROMPTPRO_OPTIMIZE_ENDPOINT = 'https://prompt-pro-psi.vercel.app/api/optimize'
+const PROMPTPRO_REFINE_QUESTIONS_ENDPOINT = 'https://prompt-pro-psi.vercel.app/api/refine/questions'
+const PROMPTPRO_REFINE_ENDPOINT = 'https://prompt-pro-psi.vercel.app/api/refine'
 const API_TIMEOUT_MS = 16_000
 
 function logApiRequest(
+  endpoint: string,
   result: unknown,
   status: number | undefined,
   startedAt: number,
@@ -25,7 +28,7 @@ function logApiRequest(
 
   console.info(JSON.stringify({
     source: 'promptpro-api-client',
-    endpoint: '/api/optimize',
+    endpoint,
     success: isSuccess,
     ...(status === undefined ? {} : { status }),
     ...(errorCode ? { errorCode } : {}),
@@ -40,16 +43,18 @@ function errorResponse(
   return { ok: false, error: { code, message } }
 }
 
-export async function requestPromptProOptimization(
+async function requestPromptProEndpoint(
+  endpoint: string,
+  endpointLabel: string,
   payload: Readonly<Record<string, unknown>>,
-): Promise<OptimizationApiResponse> {
+): Promise<unknown> {
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS)
   const startedAt = Date.now()
   let status: number | undefined
 
   try {
-    const response = await fetch(PROMPTPRO_OPTIMIZE_ENDPOINT, {
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -62,7 +67,7 @@ export async function requestPromptProOptimization(
       body = await response.json()
     } catch {
       const result = errorResponse('malformed-response', 'PromptPro API returned invalid JSON.')
-      logApiRequest(result, status, startedAt)
+      logApiRequest(endpointLabel, result, status, startedAt)
       return result
     }
 
@@ -83,27 +88,57 @@ export async function requestPromptProOptimization(
           ? body.error.code as 'invalid-input' | 'service-error' | 'timeout' | 'malformed-response'
           : 'service-error'
         const result = errorResponse(code, body.error.message)
-        logApiRequest(result, status, startedAt)
+        logApiRequest(endpointLabel, result, status, startedAt)
         return result
       }
       const result = errorResponse('service-error', 'PromptPro API could not optimize this prompt.')
-      logApiRequest(result, status, startedAt)
+      logApiRequest(endpointLabel, result, status, startedAt)
       return result
     }
 
     const result = body as OptimizationApiResponse
-    logApiRequest(result, status, startedAt)
+    logApiRequest(endpointLabel, result, status, startedAt)
     return result
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
       const result = errorResponse('timeout', 'PromptPro API request timed out.')
-      logApiRequest(result, status, startedAt)
+      logApiRequest(endpointLabel, result, status, startedAt)
       return result
     }
     const result = errorResponse('network-error', 'Could not reach the PromptPro API.')
-    logApiRequest(result, status, startedAt)
+    logApiRequest(endpointLabel, result, status, startedAt)
     return result
   } finally {
     clearTimeout(timeoutId)
   }
+}
+
+export async function requestPromptProOptimization(
+  payload: Readonly<Record<string, unknown>>,
+): Promise<OptimizationApiResponse> {
+  return requestPromptProEndpoint(
+    PROMPTPRO_OPTIMIZE_ENDPOINT,
+    '/api/optimize',
+    payload,
+  ) as Promise<OptimizationApiResponse>
+}
+
+export function requestPromptProRefineQuestions(
+  payload: Readonly<Record<string, unknown>>,
+): Promise<unknown> {
+  return requestPromptProEndpoint(
+    PROMPTPRO_REFINE_QUESTIONS_ENDPOINT,
+    '/api/refine/questions',
+    payload,
+  )
+}
+
+export function requestPromptProRefinement(
+  payload: Readonly<Record<string, unknown>>,
+): Promise<unknown> {
+  return requestPromptProEndpoint(
+    PROMPTPRO_REFINE_ENDPOINT,
+    '/api/refine',
+    payload,
+  )
 }

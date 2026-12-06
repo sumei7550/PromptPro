@@ -17,7 +17,7 @@
 
     <h2>1. Data Handling</h2>
     <p>When you actively use PromptPro, the extension reads the text in the supported AI page's input field to provide prompt optimization or template insertion. This may include personal information, website content, form data, personal communications, or other user-generated content that you choose to enter.</p>
-    <p>For AI optimization, PromptPro sends only the current prompt text and the minimum optimization settings (language, style, and target platform) to the PromptPro API, which forwards the request to DeepSeek for processing. It does not send the page DOM, cookies, conversation history, saved prompts, optimization history, or unrelated page content. PromptPro does not passively record browsing history.</p>
+    <p>For AI optimization, PromptPro sends only the current prompt text and the minimum optimization settings (language, style, and target platform) to the PromptPro API, which forwards the request to DeepSeek for processing. When you use Refine, it also sends the answers you explicitly provide to the generated questions. It does not send the page DOM, cookies, conversation history, saved prompts, optimization history, or unrelated page content. PromptPro does not passively record browsing history.</p>
 
     <h2>2. Data Usage</h2>
     <p>AI prompt optimization is processed remotely as described above. If that service has a network, timeout, or service failure, PromptPro may use its bundled local-rule fallback. Template search and variable replacement remain local. After a user accepts an optimization, the original prompt and optimized result may be saved in local Chrome storage as optimization history, together with custom templates, settings, language preference, and usage counters. The history is limited to the most recent 50 entries and can be removed by clearing the extension's local data.</p>
@@ -31,7 +31,7 @@
     </ul>
 
     <h2>4. Third-party Services</h2>
-    <p>The extension uses the PromptPro API and DeepSeek only to process AI optimization requests initiated by the user. The server implementation does not intentionally persist prompt bodies in an application database or include them in application logs. DeepSeek processes these requests under its own applicable terms and data practices. The extension does not include analytics, tracking, or advertising services.</p>
+    <p>The extension uses the PromptPro API and DeepSeek only to process AI optimization requests initiated by the user. The server implementation does not intentionally persist prompt bodies or Refine answers in an application database or include their text in application logs. DeepSeek processes these requests under its own applicable terms and data practices. The extension does not include analytics, tracking, or advertising services.</p>
 
     <h2>5. Chrome Web Store User Data Policy</h2>
     <p>Data is used only to provide PromptPro's user-facing purposes: AI prompt optimization, the local fallback, template management, and user-requested insertion. PromptPro does not sell prompt content or use it for advertising. AI optimization necessarily transfers the current prompt and minimum request settings to the PromptPro API and DeepSeek as described above.</p>

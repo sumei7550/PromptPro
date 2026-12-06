@@ -1,5 +1,9 @@
 # PromptPro 重构方案
 
+> 当前版本规划：PromptPro 2.0 商业化验证版（2026-09-10）
+>
+> 本文为产品规划文档。2.0 的 Upgrade to Pro 和 Pricing 入口不等于支付、License 或 Pro 权益校验已经完成。
+
 ## 1. 项目背景
 
 PromptPro 最初参考竞品 Pretty Prompt，但当前版本并未按照竞品已经验证的核心产品路径进行复刻，而是在交互、产品定位和本地化实现上做了较多自主设计。
@@ -1000,3 +1004,66 @@ PromptPro 差异化只保留：
 - Prompt 优化引擎规格
 - Chrome Extension 开发任务
 - 测试与验收任务
+
+---
+
+## 26. PromptPro 2.0 功能对比审计与布局调整
+
+### 26.1 竞品审计结论
+
+Pretty Prompt 的可复用价值主要是产品机制，而不是品牌视觉：
+
+| 审计对象 | PromptPro 2.0 决策 |
+|---|---|
+| Improve | 保留为页面内一级核心动作，继续使用预览后替换，不自动发送 |
+| Prompt Type | 默认 Auto；类型选择作为高级控制，不阻塞首次优化 |
+| Library | 优先复用现有内置模板、个人模板、收藏、搜索、插入和导出能力 |
+| History | 从个人资产中的隐藏入口提升为独立二级入口 |
+| Chat | 不进入 2.0 核心范围，后续先做主动选择文本问答 |
+| Settings | 增加商业化、页面内显示控制、帮助和本地数据管理分组 |
+| Account | 2.0 明确不引入账号体系 |
+| Upgrade | 2.0 增加常驻入口和额度耗尽入口，统一进入 Pricing |
+
+### 26.2 Popup 布局目标
+
+2.0 Popup 采用轻量工作台结构：
+
+1. 顶部展示 PromptPro、升级入口和额度状态。
+2. 一级导航展示 Improve、Library、History、Settings。
+3. Improve 页只突出输入状态、Prompt Type、Improve 和结果反馈。
+4. Library 页承载内置模板与个人模板，不替代页面内 Improve。
+5. History 页提供日期分组、查看、复制、再次使用和删除。
+6. Settings 页按偏好、页面内功能、数据隐私、帮助与关于分组。
+
+### 26.3 2.0 商业化边界
+
+2.0 先完成商业化路径验证：
+
+- Upgrade to Pro 可见。
+- Pricing 页面可达。
+- Free / Pro 价值差异可理解。
+- 免费额度耗尽时有清晰恢复路径。
+
+2.0 不把下列内容标记为已完成：
+
+- 在线支付。
+- License Key 激活和校验。
+- Pro 权益执行。
+- 订阅状态管理。
+- 登录和云同步。
+
+### 26.4 后续执行顺序
+
+```text
+竞品功能审计
+  ↓
+Popup / 页面内布局调整
+  ↓
+Upgrade to Pro + Pricing 路径
+  ↓
+支付服务商与 License 方案确认
+  ↓
+Pro 权益真实校验
+  ↓
+Chat、账号、同步和团队能力评估
+```

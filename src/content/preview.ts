@@ -19,6 +19,15 @@ import {
 export type PreviewResult =
   | { decision: 'apply'; text: string; style: OptimizeStyle; replacementSnapshot: InputSnapshot }
   | { decision: 'cancel'; text: string; style: OptimizeStyle }
+  | { decision: 'refine'; sourceText: string; sourceVersionId: string; style: OptimizeStyle; versions: readonly PreviewVersion[] }
+
+export interface PreviewVersion {
+  id: string
+  label: string
+  description: string
+  text: string
+  original: boolean
+}
 
 export function getOptimizationMode(
   result: Pick<OptimizationResult, 'engineId' | 'metadata'>,
@@ -30,7 +39,7 @@ export function getOptimizationMode(
 export function getVersionDescription(
   detectedType: string,
   locale: Locale,
-  style: OptimizeStyle = 'structured',
+  style: OptimizeStyle = 'auto',
 ): string {
   const descriptions: Record<string, { zh: string; en: string }> = {
     general: { zh: '一个目标更清晰、要求更完整的通用任务。', en: 'A general task with clearer goals and requirements.' },
@@ -45,6 +54,7 @@ export function getVersionDescription(
   const taskDescription = descriptions[detectedType.trim().toLowerCase()]?.[locale === 'zh' ? 'zh' : 'en']
     ?? (locale === 'zh' ? '一个目标和输出要求更清晰的任务。' : 'A task with clearer goals and output requirements.')
   const styleDescriptions: Record<OptimizeStyle, { zh: string; en: string }> = {
+    auto: { zh: '根据任务复杂度做克制、必要的增强。', en: 'It makes adaptive, minimal improvements based on the task.' },
     concise: { zh: '采用更简洁、重点更集中的表达。', en: 'It uses a concise style focused on the essentials.' },
     professional: { zh: '采用更专业、正式的表达。', en: 'It uses a professional and polished style.' },
     structured: { zh: '采用清晰分层、便于执行的表达。', en: 'It uses a clear, structured style that is easy to follow.' },
@@ -100,7 +110,8 @@ const RESULT_STYLES = `
   .heading-group { display: flex; align-items: center; gap: 6px; }
   .title, .mode { margin: 0; height: 36px; padding: 8px 14px; border: 1px solid #e5e7eb; border-radius: 9px; font-size: 15px; line-height: 1; }
   .title { background: #f3f4f6; color: #1f2937; font-weight: 650; }
-  .mode { background: transparent; color: #7b8494; font-weight: 450; }
+  .mode { background: transparent; color: #7b8494; font-weight: 450; cursor: pointer; }
+  .mode:hover, .mode:focus-visible { background: #f8fafc; color: #344054; }
   .description { display: none; }
   .drag-handle { position: absolute; top: 4px; left: 50%; z-index: 2; width: 42px; height: 14px; padding: 0; transform: translateX(-50%); border: 0; border-radius: 6px; background: transparent; color: #b4bbc6; cursor: grab; touch-action: none; }
   .drag-handle:hover, .drag-handle:focus-visible { background: #f1f3f5; color: #8993a2; }
@@ -283,6 +294,7 @@ export function previewOptimization(
   onAiSuccess: (result: OptimizationResult) => Promise<void>,
   replace: (text: string) => Promise<InputReplaceResult>,
   mount?: PromptPanelMount | null,
+  existingVersions: readonly PreviewVersion[] = [],
 ): Promise<PreviewResult> {
   const tx = (key: string) => translate(locale, key)
 
@@ -329,12 +341,16 @@ export function previewOptimization(
     const title = document.createElement('h2')
     title.id = 'pp-result-title'
     title.className = 'title'
-    title.textContent = '✨ Improve'
+    title.textContent = `✨ ${tx('panel.improve')}`
+    const refineMode = document.createElement('button')
+    refineMode.type = 'button'
+    refineMode.className = 'mode'
+    refineMode.textContent = `🚀 ${tx('panel.refine')}`
     const description = document.createElement('p')
     description.id = 'pp-result-description'
     description.className = 'description'
     description.textContent = tx('improve.dialogDescription')
-    headingGroup.append(title, description)
+    headingGroup.append(title, refineMode, description)
     const close = document.createElement('button')
     close.type = 'button'
     close.className = 'close'
@@ -439,10 +455,20 @@ export function previewOptimization(
     quotaUpgradeInner.append(quotaIcon, quotaTitle, quotaDescription, quotaUpgradeButton, quotaLaterButton)
     quotaUpgradeState.appendChild(quotaUpgradeInner)
     body.appendChild(quotaUpgradeState)
-    let selectedVersion = 'version-1'
-    const versions: Array<{ id: string; label: string; description: string; text: string; original: boolean }> = [
-      { id: 'version-1', label: `${tx('improve.version')} 1`, description: getVersionDescription(initialResult.detectedType, locale, initialStyle), text: initialResult.improvedText, original: false },
-      { id: 'original', label: tx('improve.original'), description: originalText, text: originalText, original: true },
+    const previousGeneratedCount = existingVersions.filter(version => !version.original).length
+    const nextVersionNumber = previousGeneratedCount + 1
+    let selectedVersion = `version-${nextVersionNumber}`
+    const versions: PreviewVersion[] = [
+      {
+        id: selectedVersion,
+        label: `${tx('improve.version')} ${nextVersionNumber}`,
+        description: getVersionDescription(initialResult.detectedType, locale, initialStyle),
+        text: initialResult.improvedText,
+        original: false,
+      },
+      ...(existingVersions.length > 0
+        ? existingVersions.map(version => ({ ...version }))
+        : [{ id: 'original', label: tx('improve.original'), description: originalText, text: originalText, original: true }]),
     ]
 
     const closeVersionMenu = (): void => {
@@ -510,7 +536,7 @@ export function previewOptimization(
     styleLabel.textContent = tx('improve.style')
     const styleSelect = document.createElement('select')
     styleSelect.id = 'pp-style-select'
-    const styleKeys: OptimizeStyle[] = ['concise', 'professional', 'structured', 'deep-analysis', 'content-creation', 'code']
+    const styleKeys: OptimizeStyle[] = ['auto', 'concise', 'professional', 'structured', 'deep-analysis', 'content-creation', 'code']
     styleKeys.forEach(styleKey => {
       const option = document.createElement('option')
       option.value = styleKey
@@ -636,6 +662,11 @@ export function previewOptimization(
 
     close.addEventListener('click', cancel)
     keepOriginal.addEventListener('click', cancel)
+    refineMode.addEventListener('click', () => {
+      if (state.busyAction) return
+      const sourceText = versions.find(version => version.id === selectedVersion)?.text ?? initialResult.improvedText
+      finish({ decision: 'refine', sourceText, sourceVersionId: selectedVersion, style: currentStyle, versions: versions.map(version => ({ ...version })) })
+    })
     maximize.addEventListener('click', () => {
       if (maximized) {
         maximized = false

@@ -1,0 +1,37 @@
+[
+  {
+    "id": "auto-simple-story-en",
+    "locale": "en",
+    "original": "write a story",
+    "autoReference": "Please help me write a story. Keep it engaging with a clear narrative arc, vivid characters, and a satisfying ending. Leave genre, setting, length, and point of view open unless provided.",
+    "structuredReference": "Write a story using organized sections for the premise, characters, setting, plot progression, and ending. Keep unspecified details open and do not add arbitrary length requirements."
+  },
+  {
+    "id": "auto-leave-email-zh",
+    "locale": "zh",
+    "original": "写一封请假邮件",
+    "autoReference": "请写一封正式、简洁、礼貌的请假邮件。对收件人、请假日期、请假原因和工作交接信息使用占位符，不要编造未提供的细节。",
+    "structuredReference": "请按主题、称呼、请假说明、工作交接、联系方式和结尾组织一封正式、简洁、礼貌的请假邮件；对未提供的信息使用占位符，不要编造事实。"
+  },
+  {
+    "id": "auto-payment-failure-zh",
+    "locale": "zh",
+    "original": "帮我分析支付失败原因",
+    "autoReference": "请基于现有证据分析支付失败原因，区分已确认事实、合理推测与待核实信息；如果缺少会影响判断的上下文，先询问关键问题，不要预先给出未经验证的原因。",
+    "structuredReference": "请按现有证据、已确认事实、合理推测、待核实信息和后续判断组织支付失败原因分析；信息不足时先询问关键上下文，不要把可能性写成结论。"
+  },
+  {
+    "id": "auto-react-login-zh",
+    "locale": "zh",
+    "original": "写一个react登录组件",
+    "autoReference": "请编写一个清晰、可复用的 React 登录组件，包含必要的输入、提交操作、基本验证以及 loading 和 error 状态；对未指定的字段形式、样式方案和认证接口保持开放。",
+    "structuredReference": "请组织并编写一个可复用的 React 登录组件，明确输入、提交流程、基本验证、loading 状态、error 状态、可配置项和输出说明；不要自行决定未指定的字段形式、样式方案或认证接口。"
+  },
+  {
+    "id": "auto-product-intro-zh",
+    "locale": "zh",
+    "original": "帮我写一份产品介绍",
+    "autoReference": "请围绕产品是什么、解决什么问题、核心价值以及目标用户或使用场景，撰写一份自然、重点清晰的产品介绍；缺少关键信息时先询问少量高价值问题或使用占位符，不要编造产品事实。",
+    "structuredReference": "请按产品定位、解决的问题、核心价值、目标用户或使用场景和可选补充信息组织一份产品介绍；缺少关键信息时先询问关键问题或使用占位符，不要编造产品事实。"
+  }
+]

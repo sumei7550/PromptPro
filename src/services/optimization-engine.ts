@@ -30,6 +30,7 @@ export type OptimizationErrorCode =
   | 'timeout'
   | 'malformed-response'
   | 'engine-failed'
+  | 'quota-exhausted'
   | 'cancelled'
 
 export class OptimizationEngineError extends Error {

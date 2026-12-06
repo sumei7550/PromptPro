@@ -1,6 +1,8 @@
 # PromptPro — 产品需求文档 (PRD)
 
-> 版本 v1.0.0 · 2026-05-19 · 中英双语 / Bilingual
+> 版本 v2.0.0 · 2026-09-10 · 中英双语 / Bilingual
+>
+> v2.0 规划说明：本版本增加商业化入口、Free / Pro 价值分层、竞品功能对比审计和插件布局调整；支付、License 激活和真实 Pro 权益校验仍需后续单独实现。
 
 ---
 
@@ -96,7 +98,10 @@
   - 修复：次数统计异常、免费次数耗尽无响应、按钮遮挡
 - **v1.1** — 自定义模板、优化历史、风格选择、变量填充 UI
 - **v1.2-1.3** — 100+ 模板、快捷键、右键菜单、数据导入导出
-- **v2.0** — 付费验证、模板社区、Chrome Web Store 上架、日韩语言扩展
+- **v2.0（当前规划）** — Improve 核心闭环、Free / Pro 价值分层、Upgrade to Pro 入口、Pricing 页面、竞品功能对比审计和 Popup / 页面内布局调整
+- **v2.1** — 支付结账、License 激活与真实 Pro 权益校验；Refine 和多平台能力按单独验收推进
+- **v2.2** — History、Saved Prompts、搜索、复用和 Prompt Types 留存体系
+- **v2.3** — 订阅管理、年度方案、Paywall、Usage 页面和团队版验证
 
 ## 八、关键 KPI / Success Metrics
 
@@ -200,7 +205,10 @@ Runs fully locally — **no backend, no account, no data upload**. All user data
   - Bug fixes: quota count, no response on zero quota, button occlusion
 - **v1.1** — Custom templates, optimization history, style selector, variable-fill UI
 - **v1.2-1.3** — 100+ templates, hotkeys, context menu, import/export
-- **v2.0** — Paid verification, template community, Chrome Web Store launch, JP/KR locales
+- **v2.0 (current plan)** — Improve core loop, Free/Pro value tiers, Upgrade to Pro entry, Pricing page, competitor feature audit, and Popup/in-page layout adjustment
+- **v2.1** — Payment checkout, License activation, and real Pro entitlement enforcement; Refine and multi-platform work by separate acceptance
+- **v2.2** — History, Saved Prompts, search, reuse, and Prompt Types retention system
+- **v2.3** — Subscription management, annual plan, Paywall, Usage page, and Team validation
 
 ## 8. Success Metrics
 

@@ -29,7 +29,7 @@ export function formatFreeImproveResetDate(locale: Locale, resetAt: number): str
 }
 
 function normalizeOptimizeStyle(value: unknown): OptimizeStyle {
-  if (value === 'concise' || value === 'professional' || value === 'structured' || value === 'deep-analysis' || value === 'content-creation' || value === 'code') return value
+  if (value === 'auto' || value === 'concise' || value === 'professional' || value === 'structured' || value === 'deep-analysis' || value === 'content-creation' || value === 'code') return value
   if (value === 'detailed' || value === 'academic') return 'deep-analysis'
   if (value === 'casual') return 'content-creation'
   return DEFAULT_SETTINGS.optimizeStyle

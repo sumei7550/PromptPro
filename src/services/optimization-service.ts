@@ -16,6 +16,22 @@ const FALLBACK_ERROR_CODES = new Set([
   'malformed-response',
 ])
 
+function shouldUseLocalFallback(
+  error: OptimizationEngineError,
+  request: Readonly<OptimizationRequest>,
+  engine: OptimizationEngine,
+): boolean {
+  if (engine.id !== AI_ENGINE_ID) return false
+  if (FALLBACK_ERROR_CODES.has(error.code)) return true
+
+  // Backward compatibility while an older API deployment does not yet know
+  // the new Auto style. Keep other invalid-input failures visible because
+  // they indicate a real request problem rather than an unavailable engine.
+  return request.style === 'auto'
+    && error.code === 'invalid-input'
+    && /style is not supported/i.test(error.message)
+}
+
 function logOptimizationCompleted(
   result: OptimizationResult,
   startedAt: number,
@@ -48,7 +64,7 @@ export async function optimizePrompt(
     return result
   } catch (error) {
     if (error instanceof OptimizationEngineError) {
-      const shouldFallback = engine.id === AI_ENGINE_ID && FALLBACK_ERROR_CODES.has(error.code)
+      const shouldFallback = shouldUseLocalFallback(error, request, engine)
       if (!shouldFallback) throw error
 
       const fallbackResult = await fallbackEngine.optimize(request)

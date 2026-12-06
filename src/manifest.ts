@@ -11,7 +11,7 @@ const manifest: ManifestV3Export = {
     '48': 'src/assets/icons/icon48.png',
     '128': 'src/assets/icons/icon128.png',
   },
-  permissions: ['storage', 'scripting', 'contextMenus'],
+  permissions: ['storage', 'scripting', 'contextMenus', 'sidePanel'],
   host_permissions: [
     'https://chatgpt.com/*',
     'https://claude.ai/*',
@@ -58,12 +58,14 @@ const manifest: ManifestV3Export = {
     },
   ],
   action: {
-    default_popup: 'src/popup/index.html',
     default_icon: {
       '16': 'src/assets/icons/icon16.png',
       '48': 'src/assets/icons/icon48.png',
       '128': 'src/assets/icons/icon128.png'
     },
+  },
+  side_panel: {
+    default_path: 'src/popup/index.html',
   },
 }
 

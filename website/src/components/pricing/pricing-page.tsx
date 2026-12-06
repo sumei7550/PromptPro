@@ -1,0 +1,19 @@
+import { Button } from "@/components/ui/button";
+import { Container } from "@/components/ui/container";
+import { Section } from "@/components/ui/section";
+import { ChromeIcon } from "@/components/ui/chrome-icon";
+import { chromeWebStoreUrl } from "@/lib/chrome-web-store";
+import type { SupportedLocale } from "@/content/locales";
+import styles from "./pricing-page.module.css";
+type PricingContent = typeof import("@/content/en/pricing").pricingContent;
+export function PricingPage({ locale, content }: { locale: SupportedLocale; content: PricingContent }) {
+  const base = locale === "en" ? "" : "/zh-CN";
+  return <main id="main-content">
+    <section className={styles.hero}><Container><div className={styles.heroCopy}><p className={styles.eyebrow}>{content.hero.eyebrow}</p><h1>{content.hero.title}</h1><p>{content.hero.description}</p><div className={styles.actions}><Button href={chromeWebStoreUrl} size="large"><ChromeIcon />{content.hero.primaryCta}</Button><a className={styles.textLink} href="#plans">{content.hero.secondaryCta} <span aria-hidden="true">↓</span></a></div><p className={styles.note}>{content.hero.note}</p></div></Container></section>
+    <Section id="plans" className={styles.plansSection}><div className={styles.sectionIntro}><p className={styles.eyebrow}>{content.plans.eyebrow}</p><h2>{content.plans.title}</h2><p>{content.plans.description}</p></div><div className={styles.planGrid}><PlanCard plan={content.plans.plan} /><div className={styles.planCard + " " + styles.futureCard}><span className={styles.planLabel}>{content.plans.future.label}</span><h3>{content.plans.future.name}</h3><p>{content.plans.future.description}</p><ul>{content.plans.future.items.map((item) => <li key={item}><span aria-hidden="true">—</span>{item}</li>)}</ul><a className={styles.textLink} href={base + "/support"}>{locale === "en" ? "Get Pro" : "了解 Pro"} <span aria-hidden="true">→</span></a></div></div></Section>
+    <Section className={styles.comparisonSection}><div className={styles.sectionIntro}><p className={styles.eyebrow}>{content.comparison.eyebrow}</p><h2>{content.comparison.title}</h2><p>{content.comparison.description}</p></div><div className={styles.comparison} role="table" aria-label={locale === "en" ? "PromptPro Free and Pro comparison" : "PromptPro Free 与 Pro 对比"}>{content.comparison.rows.map(([name, status, detail]) => <div className={styles.comparisonRow} role="row" key={name}><strong role="cell">{name}</strong><span className={styles.status} role="cell">{status}</span><span role="cell">{detail}</span></div>)}</div></Section>
+    <Section className={styles.faqSection}><div className={styles.sectionIntro}><p className={styles.eyebrow}>{content.faq.eyebrow}</p><h2>{content.faq.title}</h2></div><div className={styles.faqList}>{content.faq.items.map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div></Section>
+    <section className={styles.finalCta}><Container><div><p className={styles.eyebrow}>{locale === "en" ? "Start simply" : "从简单开始"}</p><h2>{content.finalCta.title}</h2><p>{content.finalCta.description}</p></div><Button href={chromeWebStoreUrl} size="large"><ChromeIcon />{content.finalCta.label}</Button></Container></section>
+  </main>;
+}
+function PlanCard({ plan }: { plan: PricingContent["plans"]["plan"] }) { return <div className={styles.planCard + " " + styles.primaryPlan}><span className={styles.planLabel}>{plan.label}</span><h3>{plan.name}</h3><p>{plan.description}</p><div className={styles.price}><strong>{plan.price}</strong><span> / {plan.period}</span></div><Button href={chromeWebStoreUrl} className={styles.planButton}><ChromeIcon />{plan.cta}</Button><ul>{plan.features.map((feature) => <li key={feature}><span aria-hidden="true">✓</span>{feature}</li>)}</ul></div>; }

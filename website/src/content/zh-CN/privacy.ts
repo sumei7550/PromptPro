@@ -29,7 +29,7 @@ export const privacyContent: PrivacyContent = {
     {
       title: "3. 提示词处理",
       paragraphs: [
-        "当你请求 AI 优化时，PromptPro 会将当前提示词和最少的优化设置（语言、风格和目标平台）发送到 PromptPro API，再由该 API 转发给 DeepSeek。请求不包含页面 DOM、Cookie、完整对话历史、已保存提示词、本地优化历史或无关页面内容。",
+        "当你请求 AI 优化时，PromptPro 会将当前提示词和最少的优化设置（语言、风格和目标平台）发送到 PromptPro API，再由该 API 转发给 DeepSeek。使用“精修”时，还会发送你对动态问题明确填写或选择的答案。请求不包含页面 DOM、Cookie、完整对话历史、已保存提示词、本地优化历史或无关页面内容。",
         "AI 服务发生网络、超时、响应格式或服务异常时，PromptPro 可能使用扩展内置的本地规则回退。模板搜索和模板变量替换仍在扩展本地完成。",
         "当你请求优化或插入模板时，PromptPro 会将文本写回相关页面的输入框；不会代替你自动提交 AI 消息。",
       ],
@@ -57,7 +57,7 @@ export const privacyContent: PrivacyContent = {
     {
       title: "6. 网络请求",
       paragraphs: [
-        "AI 优化仅将当前提示词和最少请求设置发送到 PromptPro API 与 DeepSeek。服务端实现不会主动将提示词正文持久化到应用数据库，也不会将正文写入应用日志；DeepSeek 会依据其适用条款和数据处理规则处理请求。",
+        "AI 优化仅将当前提示词、最少请求设置，以及使用“精修”时你明确提供的答案发送到 PromptPro API 与 DeepSeek。服务端实现不会主动将提示词正文或精修答案持久化到应用数据库，也不会将其正文写入应用日志；DeepSeek 会依据其适用条款和数据处理规则处理请求。",
         "扩展不会随优化请求发送已保存模板、本地历史、设置集合、Cookie、页面 DOM、完整对话或无关页面内容，也不包含扩展分析或遥测传输。",
         "当你主动点击相关链接时，PromptPro 可能打开 Ko-fi 支持页面或 GitHub 仓库等外部页面。这些导航由用户触发，PromptPro 不会将你的提示词、模板或历史内容附加到这些链接中。",
       ],

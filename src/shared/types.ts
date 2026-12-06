@@ -30,7 +30,7 @@ export interface PersonalTemplate {
   versions: PromptTemplateVersion[]
 }
 
-export type OptimizeStyle = 'concise' | 'professional' | 'structured' | 'deep-analysis' | 'content-creation' | 'code'
+export type OptimizeStyle = 'auto' | 'concise' | 'professional' | 'structured' | 'deep-analysis' | 'content-creation' | 'code'
 
 export interface OptimizationHistoryEntry {
   id: string

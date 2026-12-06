@@ -31,6 +31,14 @@ test('defines structured as adaptive minimal sufficient enhancement', () => {
   assert.match(OPTIMIZATION_SYSTEM_PROMPT, /Keep the improved prompt in the original input language/i)
 })
 
+test('defines Auto as the default minimal sufficient enhancement strategy', () => {
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /auto: Understand the task's complexity and information sufficiency/i)
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /make only the minimum sufficient enhancement/i)
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /do not invent specifications or facts/i)
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /do not pre-answer the task/i)
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /original language/i)
+})
+
 const baseRequest: OptimizationRequest = {
   originalText: 'Write a product launch email',
   locale: 'en',
@@ -67,6 +75,16 @@ test('maps only the minimum OptimizationRequest fields to the PromptPro API', as
     platform: 'chatgpt',
   })
   assert.equal('context' in (captured ?? {}), false)
+})
+
+test('maps an omitted style to Auto without changing the request contract', async () => {
+  let captured: Readonly<Record<string, unknown>> | undefined
+  const engine = new AIOptimizationEngine({
+    transport: async payload => { captured = payload; return validApiResponse },
+  })
+
+  await engine.optimize({ ...baseRequest, style: undefined })
+  assert.equal(captured?.style, 'auto')
 })
 
 test('maps structured API output to the OptimizationResult contract', async () => {
@@ -158,6 +176,24 @@ test('does not fallback for invalid input returned by the service', async () => 
     optimizePrompt(baseRequest, aiEngine, new LocalOptimizationEngine()),
     (error: unknown) => error instanceof OptimizationEngineError && error.code === 'invalid-input',
   )
+})
+
+test('uses Local Engine when an older API deployment rejects the new Auto style', async () => {
+  const aiEngine = new AIOptimizationEngine({
+    transport: async () => ({
+      ok: false,
+      error: { code: 'invalid-input', message: 'style is not supported.' },
+    }),
+  })
+  const result = await optimizePrompt(
+    { ...baseRequest, style: 'auto' },
+    aiEngine,
+    new LocalOptimizationEngine(),
+  )
+
+  assert.equal(result.engineId, 'local-rule-v1')
+  assert.equal(result.metadata?.fallbackFrom, 'promptpro-ai-v1')
+  assert.equal(result.metadata?.fallbackReason, 'invalid-input')
 })
 
 test('maps PromptPro input to DeepSeek Chat Completions JSON Output', () => {

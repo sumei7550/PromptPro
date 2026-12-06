@@ -121,6 +121,7 @@ export class FloatingButton {
   private mounted = false
   private state: ButtonState = 'idle'
   private panelOpen = false
+  private onRefineCallback: (() => void) | null = null
 
   constructor(private platform: PlatformAdapter) {
     this.host = document.createElement('div')
@@ -167,6 +168,7 @@ export class FloatingButton {
     menuGrid.className = 'pp-menu-item'
     menuGrid.setAttribute('aria-label', 'Refine')
     menuGrid.innerHTML = ICON_GRID
+    menuGrid.addEventListener('click', () => this.onRefineCallback?.())
     this.menuImprove = document.createElement('button')
     this.menuImprove.type = 'button'
     this.menuImprove.className = 'pp-menu-item'
@@ -334,6 +336,14 @@ export class FloatingButton {
 
   onClick(callback: () => void): void {
     this.onClickCallback = callback
+  }
+
+  onRefine(callback: () => void): void {
+    this.onRefineCallback = callback
+  }
+
+  trigger(): void {
+    this.onClickCallback?.()
   }
 
   setState(state: ButtonState): void {

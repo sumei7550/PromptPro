@@ -1,7 +1,8 @@
 # PromptPro 产品迭代路线
 
-> 版本：2026-08-03
+> 版本：2026-09-10
 > 原则：每个阶段独立交付、独立验收；未通过当前阶段验收，不进入下一阶段。
+> 当前规划基线：PromptPro 2.0 商业化验证版
 
 ## 总目标
 
@@ -167,4 +168,81 @@
 
 ## 当前执行状态
 
-当前处于阶段一的“需求冻结与实现准备”阶段。下一步只进入阶段一开发，不提前实现阶段二以后的功能。
+当前进入 PromptPro 2.0 的商业化规划与入口阶段。2.0 先验证 Upgrade to Pro 入口、Pricing 页面和 Free / Pro 价值表达；支付、License 激活、真实 Pro 权益校验、账号和云同步不在本次代码范围内。
+
+## PromptPro 2.0：竞品对比、布局调整与商业化入口
+
+### 版本目标
+
+PromptPro 2.0 以 Pretty Prompt 的核心产品路径作为竞品参考，但保留 PromptPro 自己的品牌、文案、图标和隐私边界。目标是把当前分散的浮动优化、模板库、个人资产和额度提示，整理为清晰的产品工作台，并建立可信的升级路径。
+
+2.0 的核心闭环：
+
+```text
+AI 页面输入 → Improve → Original / Improved 对比 → Replace / Use → 继续发送
+                                              ↓
+                                      Save / History / Upgrade
+```
+
+### 竞品功能对比审计
+
+| 功能域 | Pretty Prompt 参考 | PromptPro 2.0 规划 | 2.0 状态 |
+|---|---|---|---|
+| Improve | 输入框附近一键优化 | 保留页面内 Improve、预览、替换、撤销和错误恢复 | 核心范围 |
+| Prompt Type | Auto、General、Image、Video、Coding、Research | 默认 Auto；后续映射 General、Coding、Research、Content 等任务类型 | 先规划交互，不强制用户选择 |
+| Library | Saved Prompts / Library | 内置模板、个人模板、收藏、搜索、最近使用、插入和复制 | 当前能力优先重组 |
+| History | 按日期分组、查看和删除 | 独立 History 入口，展示原文、优化结果、时间和再次使用 | 2.0 规划 |
+| Chat | 当前页面和线程问答 | 不纳入 2.0；后续从用户主动选择文本问答开始 | 后续版本 |
+| Settings | 语言、屏蔽站点、隐藏按钮、快捷键、帮助 | 保留语言和风格，规划屏蔽站点、按钮隐藏、帮助、反馈和本地数据重置 | 2.0 规划 |
+| Usage | 剩余次数和 Pro 升级 | 保留免费额度提示，补充常驻 Upgrade to Pro | 2.0 核心 |
+| Account | Google 登录、Sign out | 2.0 不引入账号 | 明确排除 |
+| Pro | Upgrade、无限额度和高级能力 | 先提供定价入口和权益说明；支付和 License 闭环后置 | 入口先行 |
+
+### 插件布局调整
+
+Popup 从“模板库主入口”调整为轻量工作台，建议的信息架构为：
+
+```text
+顶部：PromptPro + Upgrade to Pro + 剩余额度
+主导航：Improve / Library / History / Settings
+Improve：当前状态、Prompt Type、主操作和结果预览
+Library：内置模板与个人模板
+History：按日期分组的优化记录
+Settings：偏好、页面内功能、隐私、帮助和关于
+```
+
+布局原则：
+
+- Improve 是一级核心入口，首次使用不要求先打开模板库。
+- Upgrade to Pro 在未耗尽额度时也可见，但不能伪装成已完成购买。
+- History 和 Library 是留存功能，不抢占 Improve 的首屏主操作。
+- 设置项按“偏好 → 页面内功能 → 数据与隐私 → 帮助”分组。
+- 移动或窄 Popup 中保持主按钮、升级入口和额度状态可见。
+- 页面内浮动按钮继续靠近 AI 输入框，不遮挡原站发送按钮和输入内容。
+
+### 2.0 商业化范围
+
+本版本包含：
+
+- Popup 顶部 `Upgrade to Pro` 入口。
+- 额度耗尽状态的升级引导。
+- Settings 内 Pro 价值说明和 Pricing 入口。
+- Free / Pro 对比文案与价格说明。
+- 本地历史、本地模板和隐私边界说明。
+
+本版本不声称已经完成：
+
+- 支付结账。
+- License Key 生成、激活、撤销和校验。
+- Pro 状态持久化与真实权益限制。
+- 订阅续费、退款、过期、换设备。
+- 账号登录、云端同步和团队空间。
+
+### 2.0 验收重点
+
+- 对比审计结果已经转化为功能优先级，而不是只复制视觉。
+- Popup 的 Improve、Library、History、Settings 层级清晰。
+- Upgrade to Pro 从 Popup 和额度状态都能进入 Pricing 页面。
+- Free / Pro 文案与实际已实现能力一致。
+- 不新增 Prompt、模板、历史、页面内容或用户身份采集。
+- 生产构建、扩展包扫描和真实 Chrome 视觉/交互验收分别记录，不能互相替代。

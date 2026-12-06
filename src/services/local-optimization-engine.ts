@@ -7,7 +7,7 @@ import {
   type OptimizationResult,
 } from './optimization-engine.ts'
 
-const DEFAULT_STYLE: OptimizeStyle = 'structured'
+const DEFAULT_STYLE: OptimizeStyle = 'auto'
 
 export class LocalOptimizationEngine implements OptimizationEngine {
   readonly id = 'local-rule-v1'

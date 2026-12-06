@@ -60,6 +60,10 @@ export default function App() {
     saveSettings({ locale: next, localeSetByUser: true })
   }
 
+  const openPricing = () => {
+    chrome.runtime.sendMessage({ type: 'OPEN_PRICING' })
+  }
+
   const handleCategoryChange = (id: string) => {
     setCategory(id)
     setCategoryActive(true)
@@ -120,6 +124,14 @@ export default function App() {
         <div className="flex min-w-0 items-center gap-2.5">
           <img src={logoSvg} alt="PromptPro" className="w-7 h-7" />
           <h1 className="whitespace-nowrap text-base font-semibold text-gray-800">PromptPro</h1>
+          <button
+            type="button"
+            onClick={openPricing}
+            className="ml-auto shrink-0 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700 transition-colors hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-300"
+            aria-label={locale === 'zh' ? '升级到 PromptPro Pro' : 'Upgrade to PromptPro Pro'}
+          >
+            {locale === 'zh' ? '升级到 Pro' : 'Upgrade to Pro'}
+          </button>
           {remaining !== null && (
             <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
               remaining <= 3 ? 'bg-red-50 text-red-500' : 'bg-gray-100 text-gray-500'
@@ -141,7 +153,7 @@ export default function App() {
             onChange={event => { const next = event.target.value as OptimizeStyle; setOptimizeStyle(next); saveSettings({ optimizeStyle: next }) }}
             className="min-w-0 flex-[1.2] rounded-md bg-gray-100 px-2 py-1.5 text-[10px] text-gray-600"
           >
-            {(['concise', 'professional', 'structured', 'deep-analysis', 'content-creation', 'code'] as OptimizeStyle[]).map(value => <option key={value} value={value}>{locale === 'zh' ? ({ concise: '简洁', professional: '专业', structured: '结构化', 'deep-analysis': '深度分析', 'content-creation': '内容创作', code: '适合代码' }[value]) : ({ concise: 'Concise', professional: 'Professional', structured: 'Structured', 'deep-analysis': 'Deep analysis', 'content-creation': 'Content creation', code: 'Code' }[value])}</option>)}
+            {(['auto', 'concise', 'professional', 'structured', 'deep-analysis', 'content-creation', 'code'] as OptimizeStyle[]).map(value => <option key={value} value={value}>{locale === 'zh' ? ({ auto: '自动', concise: '简洁', professional: '专业', structured: '结构化', 'deep-analysis': '深度分析', 'content-creation': '内容创作', code: '适合代码' }[value]) : ({ auto: 'Auto', concise: 'Concise', professional: 'Professional', structured: 'Structured', 'deep-analysis': 'Deep analysis', 'content-creation': 'Content creation', code: 'Code' }[value])}</option>)}
           </select>
           <button
             onClick={handleLocaleToggle}
