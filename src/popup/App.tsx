@@ -10,6 +10,7 @@ import { allTemplates } from '@/shared/templates'
 import { initializeLocale, saveSettings, getRemainingUsage, getSettings } from '@/shared/storage'
 import { Locale, OptimizeStyle } from '@/shared/types'
 import logoSvg from '@/assets/icons/icon.svg'
+import { trackExtensionEvent } from '@/shared/analytics'
 
 const ONBOARDING_KEY = 'promptpro_popup_onboarded'
 
@@ -26,7 +27,7 @@ export default function App() {
   const [optimizeStyle, setOptimizeStyle] = useState<OptimizeStyle>('structured')
 
   useEffect(() => {
-    initializeLocale().then(setLocale)
+    initializeLocale().then(value => { setLocale(value); trackExtensionEvent('ext_popup_open', { locale: value }) })
     getSettings().then(settings => setOptimizeStyle(settings.optimizeStyle))
     getRemainingUsage().then(setRemaining)
     chrome.storage.local.get(ONBOARDING_KEY).then(result => {
@@ -57,12 +58,13 @@ export default function App() {
   const handleLocaleToggle = () => {
     const next: Locale = locale === 'zh' ? 'en' : 'zh'
     setLocale(next)
-    saveSettings({ locale: next, localeSetByUser: true })
+    void saveSettings({ locale: next, localeSetByUser: true }).then(() => trackExtensionEvent('ext_language_switch', { from: locale, to: next })).catch(() => undefined)
   }
 
   const handleCategoryChange = (id: string) => {
     setCategory(id)
     setCategoryActive(true)
+    trackExtensionEvent('ext_template_category_select', { category: id, locale })
   }
 
   const handleSearchChange = (value: string) => {
@@ -106,8 +108,19 @@ export default function App() {
     return results
   }, [isSearching, query, categoryActive, category, fuse])
 
+  useEffect(() => {
+    if (!isSearching) return
+    const timer = window.setTimeout(() => {
+      trackExtensionEvent('ext_template_search', {
+        scope: isGlobalSearch ? 'global' : 'category',
+        result: filtered.length ? 'found' : 'empty',
+      })
+    }, 500)
+    return () => window.clearTimeout(timer)
+  }, [isSearching, isGlobalSearch, query, filtered.length])
+
   if (showSettings) {
-    return <SettingsPanel locale={locale} onLocaleChange={(l) => { setLocale(l); saveSettings({ locale: l, localeSetByUser: true }) }} onBack={() => setShowSettings(false)} />
+    return <SettingsPanel locale={locale} onLocaleChange={(l) => { if (l === locale) return; setLocale(l); void saveSettings({ locale: l, localeSetByUser: true }).then(() => trackExtensionEvent('ext_language_switch', { from: locale, to: l })).catch(() => undefined) }} onBack={() => setShowSettings(false)} />
   }
 
   if (showAssets) {
@@ -138,7 +151,7 @@ export default function App() {
           <select
             aria-label={locale === 'zh' ? '优化风格' : 'Optimization style'}
             value={optimizeStyle}
-            onChange={event => { const next = event.target.value as OptimizeStyle; setOptimizeStyle(next); saveSettings({ optimizeStyle: next }) }}
+            onChange={event => { const next = event.target.value as OptimizeStyle; setOptimizeStyle(next); void saveSettings({ optimizeStyle: next }).then(() => trackExtensionEvent('ext_style_change', { from: optimizeStyle, to: next, source: 'popup' })).catch(() => undefined) }}
             className="min-w-0 flex-[1.2] rounded-md bg-gray-100 px-2 py-1.5 text-[10px] text-gray-600"
           >
             {(['concise', 'professional', 'structured', 'deep-analysis', 'content-creation', 'code'] as OptimizeStyle[]).map(value => <option key={value} value={value}>{locale === 'zh' ? ({ concise: '简洁', professional: '专业', structured: '结构化', 'deep-analysis': '深度分析', 'content-creation': '内容创作', code: '适合代码' }[value]) : ({ concise: 'Concise', professional: 'Professional', structured: 'Structured', 'deep-analysis': 'Deep analysis', 'content-creation': 'Content creation', code: 'Code' }[value])}</option>)}

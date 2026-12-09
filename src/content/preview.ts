@@ -5,6 +5,7 @@ import { formatFreeImproveResetDate } from '../shared/storage.ts'
 import type { InputReplaceResult } from './platforms/base'
 import type { InputSnapshot } from './input-foundation'
 import type { PromptPanelMount } from './prompt-panel'
+import { trackExtensionEvent } from '../shared/analytics.ts'
 import {
   classifyOptimizationError,
   classifyReplaceFailure,
@@ -283,6 +284,7 @@ export function previewOptimization(
   onAiSuccess: (result: OptimizationResult) => Promise<void>,
   replace: (text: string) => Promise<InputReplaceResult>,
   mount?: PromptPanelMount | null,
+  platform?: string,
 ): Promise<PreviewResult> {
   const tx = (key: string) => translate(locale, key)
 
@@ -700,11 +702,13 @@ export function previewOptimization(
       const copyPromise = navigator.clipboard?.writeText(textToCopy)
       if (!copyPromise) return
       void copyPromise.then(() => {
+        if (platform) trackExtensionEvent('ext_improve_copy', { platform, engine: getOptimizationMode(state.result ?? initialResult) === 'ai' ? 'ai' : 'local' })
         copyResult.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>'
         window.setTimeout(() => { copyResult.innerHTML = copyIcon }, 1200)
       }).catch(() => undefined)
     })
     quotaUpgradeButton.addEventListener('click', () => {
+      trackExtensionEvent('ext_pricing_click', { source: 'preview' })
       chrome.runtime.sendMessage({ type: 'OPEN_PRICING' })
     })
     quotaLaterButton.addEventListener('click', cancel)
@@ -734,6 +738,7 @@ export function previewOptimization(
         const nextResult = await regenerate(currentStyle)
         if (settled) return
         await onAiSuccess(nextResult)
+        if (platform) trackExtensionEvent('ext_improve_retry', { platform, style: currentStyle, result: 'success' })
         const nextVersionNumber = versions.filter(version => !version.original).length + 1
         versions.unshift({
           id: `version-${nextVersionNumber}`,
@@ -749,6 +754,7 @@ export function previewOptimization(
       } catch (retryError) {
         if (settled) return
         const errorKind = classifyOptimizationError(retryError)
+        if (platform) trackExtensionEvent('ext_improve_retry', { platform, style: currentStyle, result: errorKind === 'quota-exhausted' ? 'quota_exhausted' : 'failed' })
         if (errorKind === 'quota-exhausted') enterQuotaExhausted()
         else state = reduceImproveFlow(state, { type: 'RETRY_FAILURE', error: errorKind })
       }

@@ -58,17 +58,17 @@ export const privacyContent: PrivacyContent = {
       title: "6. Network Requests",
       paragraphs: [
         "AI optimization sends only the current prompt and minimum request settings to the PromptPro API and DeepSeek. The server implementation does not intentionally persist prompt bodies in an application database or include them in application logs. DeepSeek processes requests under its own applicable terms and data practices.",
-        "The extension does not send saved templates, stored history, settings collections, cookies, DOM, full conversations, or unrelated page content with an optimization request. It does not include extension analytics or telemetry transport.",
+        "The extension does not send saved templates, stored history, settings collections, cookies, DOM, full conversations, or unrelated page content with an optimization request. A separate analytics request sends only controlled action categories through the PromptPro API to Mixpanel.",
         "PromptPro may open external pages when you choose to follow an available link, such as the developer's Ko-fi support page or GitHub repository. Those navigations are user-triggered, and PromptPro does not append your prompt, template, or history content to those links.",
       ],
     },
     {
       title: "7. Analytics and Tracking",
       paragraphs: [
-        "The current PromptPro extension does not include analytics, advertising, or telemetry. The local daily usage counter is feature-limit state, not an analytics or tracking system.",
+        "The PromptPro extension sends limited feature-use events to Mixpanel through the PromptPro API when analytics is configured. These include popup use, template browsing and actions, optimization start and outcome, quota blocks, and language or style changes. Events use the ext_ prefix and controlled category values. The local usage counter remains feature-limit state, not an uploaded counter.",
         "The PromptPro website uses Mixpanel for website analytics. Website analytics measures page views, approved referral/source categories, calls to action, Chrome Web Store link clicks, language switches, external-link categories, and FAQ interaction.",
         "Website analytics is limited to normalized page paths, supported locale values, and controlled interaction categories. It must not include prompt text, template text, chat content, third-party AI website content, arbitrary page content, form values, keyboard input, clipboard content, email addresses, or user identity.",
-        "The website and extension use separate event namespaces and data boundaries. Website events use the web_ prefix; any future extension analytics would require a separate review and use the extension_ prefix. PromptPro does not use website analytics to send extension prompts, templates, history, settings, or usage data. AI processing requests are a product operation, not an analytics event.",
+        "The website and extension use separate event namespaces and data boundaries: web_ for the website and ext_ for the extension. Extension analytics does not include prompts, template text or titles, search queries, chat content, full URLs, DOM, clipboard contents, saved history, settings collections, email addresses, or account identity. The extension uses a random identifier for the current service-worker session only; it is not stored across sessions. The PromptPro API forwards validated events to Mixpanel without app-level event storage or raw IP forwarding. AI processing requests are product operations, not analytics events.",
         "Mixpanel receives the client IP address for IP-based location derivation such as country. PromptPro does not add the raw IP address as a custom event property. The current Project uses US data residency. Optional features such as session replay, heatmaps, form capture, keystroke capture, and automatic content capture are not part of the initial analytics scope.",
       ],
     },

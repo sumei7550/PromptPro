@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Locale, PersonalTemplate, OptimizationHistoryEntry } from '@/shared/types'
 import { getCustomTemplates, getOptimizationHistory, recordTemplateUse, saveCustomTemplates, upsertCustomTemplate } from '@/shared/storage'
 import { MAX_PERSONAL_TEMPLATES } from '@/shared/constants'
+import { trackExtensionEvent } from '@/shared/analytics'
 
 interface Props { locale: Locale; onBack: () => void; draft?: string }
 type Filter = 'all' | 'favorites' | 'recent'
@@ -30,12 +31,12 @@ export function PersonalAssets({ locale, onBack, draft = '' }: Props) {
     .filter(item => `${item.title} ${item.description} ${item.prompt} ${item.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase())), [items, filter, query])
 
   const flash = (text: string) => { setNotice(text); window.setTimeout(() => setNotice(''), 1800) }
-  const copy = async (item: PersonalTemplate) => { await navigator.clipboard.writeText(item.prompt); await recordTemplateUse(item.id); setItems(await getCustomTemplates()); flash(zh ? '已复制，可直接粘贴' : 'Copied to clipboard') }
-  const toggleFavorite = async (item: PersonalTemplate) => { const next = { ...item, isFavorite: !item.isFavorite, updatedAt: Date.now() }; await upsertCustomTemplate(next); setItems(await getCustomTemplates()) }
-  const remove = async (id: string) => { const next = items.filter(item => item.id !== id); await saveCustomTemplates(next); setItems(next) }
+  const copy = async (item: PersonalTemplate) => { await navigator.clipboard.writeText(item.prompt); await recordTemplateUse(item.id); setItems(await getCustomTemplates()); trackExtensionEvent('ext_template_action', { action: 'copy', source: 'personal' }); flash(zh ? '已复制，可直接粘贴' : 'Copied to clipboard') }
+  const toggleFavorite = async (item: PersonalTemplate) => { const next = { ...item, isFavorite: !item.isFavorite, updatedAt: Date.now() }; await upsertCustomTemplate(next); setItems(await getCustomTemplates()); trackExtensionEvent('ext_personal_template_action', { action: next.isFavorite ? 'favorite' : 'unfavorite' }) }
+  const remove = async (id: string) => { const next = items.filter(item => item.id !== id); await saveCustomTemplates(next); setItems(next); trackExtensionEvent('ext_personal_template_action', { action: 'delete' }) }
 
-  const exportJson = () => download('promptpro-templates.json', JSON.stringify({ version: 1, templates: items }, null, 2), 'application/json')
-  const exportMarkdown = () => download('promptpro-templates.md', items.map(item => `# ${item.title}\n\n${item.description}\n\n\`\`\`prompt\n${item.prompt}\n\`\`\`\n`).join('\n'), 'text/markdown')
+  const exportJson = () => { download('promptpro-templates.json', JSON.stringify({ version: 1, templates: items }, null, 2), 'application/json'); trackExtensionEvent('ext_personal_template_action', { action: 'export_json' }) }
+  const exportMarkdown = () => { download('promptpro-templates.md', items.map(item => `# ${item.title}\n\n${item.description}\n\n\`\`\`prompt\n${item.prompt}\n\`\`\`\n`).join('\n'), 'text/markdown'); trackExtensionEvent('ext_personal_template_action', { action: 'export_markdown' }) }
   const importFile = (file: File) => {
     const reader = new FileReader()
     reader.onload = async () => {
@@ -58,7 +59,7 @@ export function PersonalAssets({ locale, onBack, draft = '' }: Props) {
         const valid = incoming.filter(item => item && typeof item.title === 'string' && typeof item.prompt === 'string').map(item => ({ ...blank(), ...item, id: item.id || crypto.randomUUID(), updatedAt: Date.now(), versions: Array.isArray(item.versions) ? item.versions : [] }))
         const merged = [...valid, ...items.filter(item => !valid.some(other => other.id === item.id))]
         const saved = merged.slice(0, MAX_PERSONAL_TEMPLATES)
-        await saveCustomTemplates(saved); setItems(saved); flash(zh ? `已导入 ${Math.min(valid.length, MAX_PERSONAL_TEMPLATES)} 个模板` : `Imported ${Math.min(valid.length, MAX_PERSONAL_TEMPLATES)} templates`)
+        await saveCustomTemplates(saved); setItems(saved); trackExtensionEvent('ext_personal_template_action', { action: 'import' }); flash(zh ? `已导入 ${Math.min(valid.length, MAX_PERSONAL_TEMPLATES)} 个模板` : `Imported ${Math.min(valid.length, MAX_PERSONAL_TEMPLATES)} templates`)
       } catch { flash(zh ? '导入失败：文件格式不正确' : 'Import failed: invalid file') }
     }
     reader.readAsText(file)
@@ -85,7 +86,7 @@ export function PersonalAssets({ locale, onBack, draft = '' }: Props) {
     <div className="flex-1 overflow-y-auto p-4">{visible.length === 0 ? <div className="py-10 text-center text-xs text-gray-400">{zh ? '还没有个人模板，点击下方开始创建' : 'No personal templates yet'}</div> : <div className="space-y-2">{visible.map(item => <div key={item.id} className="rounded-xl border border-gray-100 bg-white p-3"><div className="flex items-start gap-2"><div className="flex-1"><h2 className="text-sm font-medium text-gray-800">{item.title || (zh ? '未命名模板' : 'Untitled template')}</h2><p className="mt-1 line-clamp-2 whitespace-pre-wrap text-xs text-gray-500">{item.prompt}</p></div><button onClick={() => toggleFavorite(item)} className="text-lg text-amber-400">{item.isFavorite ? '★' : '☆'}</button></div><div className="mt-2 flex items-center gap-1"><button onClick={() => copy(item)} className="rounded-md bg-indigo-50 px-2.5 py-1 text-xs text-indigo-600">{zh ? '复制' : 'Copy'}</button><button onClick={() => { setEditing(item); recordTemplateUse(item.id) }} className="rounded-md bg-gray-50 px-2.5 py-1 text-xs text-gray-600">{zh ? '复用/编辑' : 'Reuse / edit'}</button><button onClick={() => setHistory(item)} className="rounded-md bg-gray-50 px-2.5 py-1 text-xs text-gray-600">{zh ? '历史' : 'History'}</button><button onClick={() => remove(item.id)} className="ml-auto px-2 py-1 text-xs text-red-400">{zh ? '删除' : 'Delete'}</button></div></div>)}</div>}</div>
     <div className="border-t bg-white p-3"><button disabled={items.length >= MAX_PERSONAL_TEMPLATES} onClick={() => setEditing(blank())} className="w-full rounded-lg bg-indigo-600 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-gray-300">{items.length >= MAX_PERSONAL_TEMPLATES ? (zh ? '已达到 10 个模板上限' : '10-template limit reached') : (zh ? '新建模板（3 步保存）' : 'New template (save in 3 steps)' )}</button></div>
     {notice && <div className="fixed bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-gray-900 px-3 py-2 text-xs text-white">{notice}</div>}
-    {editing && <Editor locale={locale} item={editing} onCancel={() => setEditing(null)} onSave={async item => { try { await upsertCustomTemplate(item); setItems(await getCustomTemplates()); setEditing(null); flash(zh ? '模板已保存' : 'Template saved') } catch { flash(zh ? '个人模板最多保存 10 个' : 'You can save up to 10 personal templates') } }} />}
+    {editing && <Editor locale={locale} item={editing} onCancel={() => setEditing(null)} onSave={async item => { try { const action = items.some(existing => existing.id === item.id) ? 'update' : 'create'; await upsertCustomTemplate(item); setItems(await getCustomTemplates()); trackExtensionEvent('ext_personal_template_action', { action }); setEditing(null); flash(zh ? '模板已保存' : 'Template saved') } catch { flash(zh ? '个人模板最多保存 10 个' : 'You can save up to 10 personal templates') } }} />}
     {history && <History locale={locale} item={history} onClose={() => setHistory(null)} />}
     {showOptimizationHistory && <OptimizationHistory locale={locale} items={optimizationHistory} onClose={() => setShowOptimizationHistory(false)} />}
   </div>

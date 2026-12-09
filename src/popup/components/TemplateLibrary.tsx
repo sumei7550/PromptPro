@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { PromptTemplate, Locale } from '@/shared/types'
 import { CATEGORIES } from '@/shared/constants'
 import { PromptVariableForm, getTemplateVariables } from './PromptVariableForm'
+import { trackExtensionEvent } from '@/shared/analytics'
 
 interface Props {
   templates: PromptTemplate[]
@@ -69,8 +70,9 @@ function TemplateCard({ template, locale, showCategoryBadge, onCategoryClick }: 
   const cat = CATEGORY_MAP[template.category]
   const variables = getTemplateVariables(template)
 
-  const copyText = async (text: string) => {
+  const copyText = async (text: string, action: 'copy' | 'copy_fallback' = 'copy') => {
     await navigator.clipboard.writeText(text)
+    trackExtensionEvent('ext_template_action', { action, source: 'library' })
     setStatus('copied')
     setTimeout(() => setStatus('idle'), 1500)
   }
@@ -82,7 +84,7 @@ function TemplateCard({ template, locale, showCategoryBadge, onCategoryClick }: 
       const isSupported = tab?.url && supportedUrls.some(u => tab.url!.includes(u))
 
       if (!isSupported) {
-        await copyText(text)
+        await copyText(text, 'copy_fallback')
         setStatus('fallback')
         setTimeout(() => setStatus('idle'), 2000)
         return
@@ -92,10 +94,11 @@ function TemplateCard({ template, locale, showCategoryBadge, onCategoryClick }: 
         type: 'INSERT_TEMPLATE',
         payload: { text },
       })
+      trackExtensionEvent('ext_template_action', { action: 'insert', source: 'library' })
       setStatus('inserted')
       setTimeout(() => setStatus('idle'), 1500)
     } catch {
-      await copyText(text)
+      await copyText(text, 'copy_fallback')
       setStatus('fallback')
       setTimeout(() => setStatus('idle'), 2000)
     }

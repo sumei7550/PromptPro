@@ -3,6 +3,7 @@ import { translate } from '@/shared/i18n'
 import { formatFreeImproveResetDate } from '../shared/storage.ts'
 import logoSvg from '@/assets/icons/icon.svg'
 import welcomeGif from '@/assets/onboarding/welcome.gif'
+import { trackExtensionEvent } from '@/shared/analytics'
 
 const PANEL_STYLES = `
   :host { all: initial; position: fixed; inset: 0; z-index: 2147483646; color-scheme: light; }
@@ -659,6 +660,7 @@ export class PromptPanel {
       options.onImprove()
     })
     quotaUpgrade.addEventListener('click', () => {
+      trackExtensionEvent('ext_pricing_click', { source: 'prompt_panel' })
       chrome.runtime.sendMessage({ type: 'OPEN_PRICING' })
     })
     quotaLater.addEventListener('click', dismiss)

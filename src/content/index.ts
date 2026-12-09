@@ -9,6 +9,7 @@ import { ChatGPTInputLifecycle } from './lifecycle'
 import { optimizePrompt } from '@/services/optimization-service'
 import { classifyOptimizationError, hasPromptInput, type ImproveErrorKind } from './improve-flow'
 import { PromptPanel } from './prompt-panel'
+import { trackExtensionEvent } from '@/shared/analytics'
 
 function showToast(message: string, type: 'info' | 'error' = 'info', action?: { label: string; onClick: () => void }) {
   const existing = document.getElementById('promptpro-toast')
@@ -93,16 +94,21 @@ async function init() {
 
     improveInFlight = true
     floatingBtn.setState('loading')
+    let style = 'structured'
+    let engine: 'ai' | 'local' = 'ai'
 
     try {
       const usage = await getFreeUsageState()
       if (usage.quotaExhausted) {
+        trackExtensionEvent('ext_quota_exhausted', { platform: platform.name, entry: 'initial' })
         promptPanel.showQuotaExhausted(usage.resetAt)
         floatingBtn.setState('ready')
         return
       }
 
       const settings = await getSettings()
+      style = settings.optimizeStyle
+      trackExtensionEvent('ext_improve_start', { platform: platform.name, style, locale: getLocale() })
       const request = {
         originalText: text,
         locale: getLocale(),
@@ -110,6 +116,7 @@ async function init() {
         style: settings.optimizeStyle,
       } as const
       const initialResult = await optimizePrompt(request)
+      engine = getOptimizationMode(initialResult) === 'ai' ? 'ai' : 'local'
       if (getOptimizationMode(initialResult) === 'ai') await consumeFreeAiImproves(1)
       const remainingAfterInitial = (await getFreeUsageState()).remaining
       const promptPanelMount = promptPanel.handoff()
@@ -121,36 +128,44 @@ async function init() {
         remainingAfterInitial,
         (await getFreeUsageState()).resetAt,
         settings.optimizeStyle,
-        async style => {
+        async nextStyle => {
           const currentUsage = await getFreeUsageState()
           if (currentUsage.remaining <= 0) {
+            trackExtensionEvent('ext_quota_exhausted', { platform: platform.name, entry: 'retry' })
             throw Object.assign(new Error('Free AI Improve quota exhausted.'), { code: 'quota-exhausted' })
           }
-          return optimizePrompt({ ...request, style })
+          const regenerated = await optimizePrompt({ ...request, style: nextStyle })
+          engine = getOptimizationMode(regenerated) === 'ai' ? 'ai' : 'local'
+          return regenerated
         },
         async result => {
           if (getOptimizationMode(result) === 'ai') await consumeFreeAiImproves(1)
         },
         async improvedText => platform.replaceInput(improvedText, inputSnapshot ?? undefined),
         promptPanelMount,
+        platform.name,
       )
       if (preview.decision === 'cancel') {
+        trackExtensionEvent('ext_improve_result', { platform: platform.name, style: preview.style, result: 'cancelled', engine })
         floatingBtn.setState('idle')
         floatingBtn.focus()
         return
       }
 
       await recordOptimization({ originalText: text, optimizedText: preview.text, style: preview.style })
+      trackExtensionEvent('ext_improve_result', { platform: platform.name, style: preview.style, result: 'applied', engine })
       floatingBtn.setState('success')
       showToast(t('toast.optimized'), 'info', {
         label: t('btn.undo'),
         onClick: () => {
           void platform.replaceInput(text, preview.replacementSnapshot).then(result => {
+            if (result.success) trackExtensionEvent('ext_improve_undo', { platform: platform.name })
             if (!result.success) showToast(t('toast.error'), 'error')
           }).catch(() => showToast(t('toast.error'), 'error'))
         },
       })
     } catch (error) {
+      trackExtensionEvent('ext_improve_result', { platform: platform.name, style, result: 'failed', error_code: classifyOptimizationError(error) })
       console.error('[PromptPro] optimization failed', error)
       promptPanel.close()
       floatingBtn.setState('error')
@@ -160,7 +175,7 @@ async function init() {
     }
   }
 
-  floatingBtn.onClick(() => {
+  floatingBtn.onClick(entry => {
     void getFreeUsageState().then(usage => {
     floatingBtn.setPanelOpen(true)
     promptPanel.open({
@@ -171,6 +186,7 @@ async function init() {
       remaining: usage.remaining,
       resetAt: usage.resetAt,
     })
+    trackExtensionEvent('ext_prompt_panel_open', { platform: platform.name, locale: getLocale(), entry })
     if (usage.quotaExhausted) {
       promptPanel.showQuotaExhausted(usage.resetAt)
     } else if (hasPromptInput(platform.readInput()?.text)) {

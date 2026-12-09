@@ -2,6 +2,8 @@
 
 Status: Planning only — no Mixpanel SDK, tracking code, privacy-page change, deployment, commit, or push is included in this phase.
 
+Historical phase document. As of 2026-12-09, the implemented website and extension event inventory is `docs/analytics/EVENT_INVENTORY.md`; the statements below describe the original website planning scope, not the current implementation state.
+
 Scope: PromptPro's public website only. The Chrome extension is covered here only as a future planning boundary.
 
 ## Goals
@@ -41,14 +43,14 @@ Do not place all products in one project with a required `product` property. Ind
 - allow each product to evolve without changing a shared schema contract;
 - still leave the Organization level available for administration and, if needed later, carefully governed cross-project reporting.
 
-The website and the PromptPro extension share the PromptPro Project but remain separate data sources through event namespaces: `web_<action>` for the website and `extension_<action>` for the extension. This phase approves planning for website events only; it does not authorize extension instrumentation.
+The website and the PromptPro extension share the PromptPro Project but remain separate data sources through event namespaces: `web_<action>` for the website and `ext_<action>` for the extension. This phase approves planning for website events only; it does not authorize extension instrumentation.
 
 ## Event Naming Convention
 
 Use lowercase, stable, verb-oriented names with a product-surface prefix:
 
 - Website events: `web_<action>`, for example `web_page_view` and `web_store_click`.
-- Extension events: `extension_<action>`, reserved for a later extension-specific plan in the same PromptPro Project.
+- Extension events: `ext_<action>`, reserved for a later extension-specific plan in the same PromptPro Project.
 
 Do not use ambiguous names such as `click_button`, `button_click`, `generic_click`, or `page_view` as the canonical custom event name. The prefix makes exports and Organization-level analysis safer if data sources are ever combined.
 
@@ -219,7 +221,7 @@ Recommended rollout gate:
 
 ## Future Extension Events
 
-No extension events are approved for implementation in this phase. If analytics is later considered for the Chrome extension, use the namespace `extension_<action>` in the existing PromptPro Project and keep extension event properties separate from website event properties.
+No extension events are approved for implementation in this phase. If analytics is later considered for the Chrome extension, use the namespace `ext_<action>` in the existing PromptPro Project and keep extension event properties separate from website event properties.
 
 Possible future planning topics, not an approved event list, include feature activation, local optimization acceptance, template insertion, and extension settings changes. Any such plan must use aggregate action metadata only and must explicitly exclude prompt text, template text, chat content, page content, and user identity. It must also account for the extension's local-first privacy promises and Chrome Web Store disclosure requirements.
 

@@ -13,7 +13,7 @@
 </head>
 <body>
     <h1>隐私政策</h1>
-    <p>最后更新日期：2026-09-05</p>
+    <p>最后更新日期：2026-12-09</p>
     <h2>1. 数据处理</h2>
     <p>当用户主动使用 PromptPro 时，扩展会读取支持的 AI 页面输入框中的文本，用于提示词优化或模板插入。用户主动输入的内容可能包含个人信息、网页内容、表单数据、个人通信或其他用户生成内容。</p>
     <p>使用 AI 优化时，PromptPro 仅将当前提示词文本及最少的优化设置（语言、风格和目标平台）发送到 PromptPro API，再由该 API 转发给 DeepSeek 处理。不会发送页面 DOM、Cookie、完整对话历史、已保存提示词、优化历史或无关页面内容。PromptPro 不会被动记录浏览历史。</p>
@@ -24,13 +24,14 @@
         <li><strong>storage</strong>：用于保存本地设置、模板、优化历史、使用次数，以及从 Chrome Sync 存储迁移旧设置。迁移完成后，PromptPro 不会持续使用 Sync 存储。</li>
         <li><strong>scripting</strong>：仅在用户点击“插入模板”且内容脚本不可用时，在当前支持的 AI 页面注入一次性的输入框写入函数。</li>
         <li><strong>contextMenus</strong>：用于提供“将选中文本保存为模板”的右键菜单项。</li>
-        <li><strong>host_permissions</strong>：用于在列出的支持 AI 页面上运行功能，并将用户主动发起的优化请求发送到 prompt-pro-psi.vercel.app 的 PromptPro API。扩展不会获得 Provider API Key，也不会代替用户自动提交消息。</li>
+        <li><strong>host_permissions</strong>：用于在列出的支持 AI 页面上运行功能，并通过 prompt-pro-psi.vercel.app 的 PromptPro API 发送用户主动发起的优化请求及受控埋点事件。扩展不会获得 Provider API Key，也不会代替用户自动提交消息。</li>
     </ul>
     <h2>4. 第三方服务</h2>
-    <p>本扩展仅在用户主动发起 AI 优化时使用 PromptPro API 和 DeepSeek 处理该请求。服务端实现不会主动将提示词正文持久化到应用数据库，也不会将正文写入应用日志；DeepSeek 会依据其适用条款和数据处理规则处理请求。本扩展不包含分析、追踪或广告服务。</p>
+    <p>本扩展在用户主动发起 AI 优化时使用 PromptPro API 和 DeepSeek 处理该请求。服务端实现不会主动将提示词正文持久化到应用数据库，也不会将正文写入应用日志；DeepSeek 会依据其适用条款和数据处理规则处理请求。</p>
+    <p>配置分析服务时，扩展还会通过 PromptPro API 向 Mixpanel 发送有限的功能使用事件。事件使用 <code>ext_</code> 前缀，字段仅包含受控的平台、操作、结果、语言和风格等类别；不包含提示词或模板正文、模板标题、搜索词、聊天内容、页面 DOM、剪贴板、完整 URL、本地历史、设置集合、邮箱或账号身份。随机标识仅用于关联当前 Service Worker 会话内的事件，不跨会话保存。API 会校验事件，不主动保存，也不向 Mixpanel 转发客户端原始 IP。本地使用次数不会作为计数上传。官网事件单独使用 <code>web_</code> 前缀。</p>
 
     <h2>5. Chrome Web Store 用户数据政策</h2>
-    <p>数据仅用于提供 PromptPro 面向用户的功能：AI 提示词优化、本地回退、模板管理和用户主动请求的内容插入。PromptPro 不出售提示词内容，也不将其用于广告。AI 优化会按上述说明将当前提示词和最少请求设置传输给 PromptPro API 与 DeepSeek。</p>
+    <p>数据用于提供 PromptPro 面向用户的功能，以及上述受控的功能使用情况分析。PromptPro 不出售提示词内容，也不将其用于广告。AI 优化会按上述说明将当前提示词和最少请求设置传输给 PromptPro API 与 DeepSeek。</p>
 
     <h2>6. 联系方式</h2>
     <p>如有任何隐私相关问题，请通过 GitHub 仓库联系开发者：<br>

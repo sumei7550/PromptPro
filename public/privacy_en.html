@@ -13,7 +13,7 @@
 </head>
 <body>
     <h1>Privacy Policy</h1>
-    <p>Last updated: 2026-09-05</p>
+    <p>Last updated: 2026-12-09</p>
 
     <h2>1. Data Handling</h2>
     <p>When you actively use PromptPro, the extension reads the text in the supported AI page's input field to provide prompt optimization or template insertion. This may include personal information, website content, form data, personal communications, or other user-generated content that you choose to enter.</p>
@@ -27,14 +27,15 @@
         <li><strong>storage</strong>: Used for local settings, templates, optimization history, usage counters, and migration of legacy settings from Chrome Sync storage. PromptPro does not use Sync storage for ongoing storage.</li>
         <li><strong>scripting</strong>: Used only after the user clicks "Insert Template" when the content script is unavailable, to inject a one-time input-writing function on the active supported page.</li>
         <li><strong>contextMenus</strong>: Used to provide the menu item that saves user-selected text as a local template draft.</li>
-        <li><strong>host_permissions</strong>: Used to operate on the listed supported AI pages and to send user-requested optimization calls to the PromptPro API at prompt-pro-psi.vercel.app. The extension does not receive the provider API key and does not automatically submit messages on the user's behalf.</li>
+        <li><strong>host_permissions</strong>: Used to operate on the listed supported AI pages, send user-requested optimization calls, and send controlled analytics events through the PromptPro API at prompt-pro-psi.vercel.app. The extension does not receive the provider API key and does not automatically submit messages on the user's behalf.</li>
     </ul>
 
     <h2>4. Third-party Services</h2>
-    <p>The extension uses the PromptPro API and DeepSeek only to process AI optimization requests initiated by the user. The server implementation does not intentionally persist prompt bodies in an application database or include them in application logs. DeepSeek processes these requests under its own applicable terms and data practices. The extension does not include analytics, tracking, or advertising services.</p>
+    <p>The extension uses the PromptPro API and DeepSeek to process AI optimization requests initiated by the user. The server implementation does not intentionally persist prompt bodies in an application database or include them in application logs. DeepSeek processes these requests under its own applicable terms and data practices.</p>
+    <p>When configured, the extension also sends limited feature-use events through the PromptPro API to Mixpanel. Events use the <code>ext_</code> prefix and controlled categories such as supported platform, action, result, language, and style. They do not include prompt or template text, template titles, search queries, chat content, DOM, clipboard contents, full URLs, saved history, settings collections, email addresses, or account identity. A random identifier groups events only during the current service-worker session and is not stored across sessions. The API validates events, does not intentionally store them, and does not forward the raw client IP to Mixpanel. The local usage counter is not uploaded as a counter. Website events use a separate <code>web_</code> prefix.</p>
 
     <h2>5. Chrome Web Store User Data Policy</h2>
-    <p>Data is used only to provide PromptPro's user-facing purposes: AI prompt optimization, the local fallback, template management, and user-requested insertion. PromptPro does not sell prompt content or use it for advertising. AI optimization necessarily transfers the current prompt and minimum request settings to the PromptPro API and DeepSeek as described above.</p>
+    <p>Data is used to provide PromptPro's user-facing features and to measure controlled feature-use categories as described above. PromptPro does not sell prompt content or use it for advertising. AI optimization necessarily transfers the current prompt and minimum request settings to the PromptPro API and DeepSeek as described above.</p>
 
     <h2>6. Contact</h2>
     <p>For any privacy-related questions, please contact the developer via GitHub repository: <br>

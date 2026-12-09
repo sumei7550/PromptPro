@@ -2,6 +2,25 @@ import { getFreeUsageState } from '@/shared/storage'
 import { PRICING_URL } from '@/shared/constants'
 import { requestPromptProOptimization } from '@/services/promptpro-api-client'
 
+const ANALYTICS_ENDPOINT = 'https://prompt-pro-psi.vercel.app/api/events'
+const analyticsSessionId = crypto.randomUUID()
+
+async function sendAnalyticsEvent(event: unknown, properties: unknown): Promise<void> {
+  if (typeof event !== 'string' || !event.startsWith('ext_') || !properties || typeof properties !== 'object' || Array.isArray(properties)) return
+  try {
+    await fetch(ANALYTICS_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event, properties, sessionId: analyticsSessionId }),
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4_000),
+    })
+  } catch {
+    // Analytics is best-effort and does not affect user actions.
+  }
+}
+
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({ id: 'save-selection-as-template', title: 'Save selection as PromptPro template', contexts: ['selection'] })
 })
@@ -13,6 +32,10 @@ chrome.contextMenus.onClicked.addListener((info) => {
 })
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message.type === 'PROMPTPRO_TRACK_EVENT') {
+    void sendAnalyticsEvent(message.event, message.properties).then(() => sendResponse({ ok: true }))
+    return true
+  }
   if (message.type === 'PROMPTPRO_AI_OPTIMIZE') {
     handleAiOptimize(message.payload).then(sendResponse)
     return true

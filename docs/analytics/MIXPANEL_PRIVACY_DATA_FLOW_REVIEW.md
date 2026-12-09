@@ -2,6 +2,8 @@
 
 Status: Phase 7.2 review document — planning and decision gate only.
 
+Historical phase document. As of 2026-12-09, consult `docs/analytics/EVENT_INVENTORY.md` and the current English and Chinese Privacy pages for implemented website and extension analytics behavior.
+
 This document does not install or configure Mixpanel, modify website code, modify the Privacy page, deploy, commit, or push. It records the conditions that must be satisfied before PromptPro website analytics can be implemented.
 
 ## 1. Review Scope
@@ -224,8 +226,8 @@ The Privacy update is a separate implementation task. It is intentionally not pa
 
 Website analytics must not be described as if it were extension analytics. The website may measure page and CTA metadata, while the extension currently handles prompts, templates, history, and settings locally. A future Extension Analytics proposal would need:
 
-- a separate namespace such as `extension_<action>`;
-- the `extension_<action>` namespace in the PromptPro Project or an explicitly separated data source;
+- a separate namespace such as `ext_<action>`;
+- the `ext_<action>` namespace in the PromptPro Project or an explicitly separated data source;
 - a new data-flow review;
 - extension-specific Privacy wording;
 - Chrome Web Store disclosure review;

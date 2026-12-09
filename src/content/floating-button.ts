@@ -114,7 +114,7 @@ export class FloatingButton {
   private improveTooltip: HTMLDivElement
   private customPosition: { left: number; top: number } | null = null
   private dragState: { startX: number; startY: number; left: number; top: number; moved: boolean } | null = null
-  private onClickCallback: (() => void) | null = null
+  private onClickCallback: ((entry: 'floating_button' | 'menu') => void) | null = null
   private observer: MutationObserver | null = null
   private positionFrame: number | null = null
   private resetTimer: number | null = null
@@ -143,7 +143,7 @@ export class FloatingButton {
     this.button.addEventListener('click', event => {
       event.preventDefault()
       event.stopPropagation()
-      if (!this.button.disabled) this.onClickCallback?.()
+      if (!this.button.disabled) this.onClickCallback?.('floating_button')
     })
     this.dragHandle = document.createElement('div')
     this.dragHandle.className = 'pp-drag-handle'
@@ -172,7 +172,7 @@ export class FloatingButton {
     this.menuImprove.className = 'pp-menu-item'
     this.menuImprove.textContent = t('improve.entry')
     this.menuImprove.addEventListener('click', () => {
-      if (!this.menuImprove.disabled) this.onClickCallback?.()
+      if (!this.menuImprove.disabled) this.onClickCallback?.('menu')
     })
     this.menuHint = document.createElement('div')
     this.menuHint.className = 'pp-menu-hint'
@@ -332,7 +332,7 @@ export class FloatingButton {
     this.host.style.top = `${Math.max(8, Math.min(unclampedTop, window.innerHeight - height - 8))}px`
   }
 
-  onClick(callback: () => void): void {
+  onClick(callback: (entry: 'floating_button' | 'menu') => void): void {
     this.onClickCallback = callback
   }
 

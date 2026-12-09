@@ -1,6 +1,7 @@
 import { Locale, OptimizeStyle } from '@/shared/types'
 import { getSettings, saveSettings } from '@/shared/storage'
 import { useEffect, useState } from 'react'
+import { trackExtensionEvent } from '@/shared/analytics'
 
 interface Props {
   locale: Locale
@@ -13,7 +14,6 @@ export function SettingsPanel({ locale, onLocaleChange, onBack }: Props) {
   useEffect(() => { getSettings().then(settings => setStyle(settings.optimizeStyle)) }, [])
   const handleLocaleChange = (newLocale: Locale) => {
     onLocaleChange(newLocale)
-    saveSettings({ locale: newLocale, localeSetByUser: true })
   }
 
   const styles: OptimizeStyle[] = ['concise', 'professional', 'structured', 'deep-analysis', 'content-creation', 'code']
@@ -73,7 +73,7 @@ export function SettingsPanel({ locale, onLocaleChange, onBack }: Props) {
 
         <div className="bg-white rounded-lg p-4 border border-gray-100">
           <h3 className="text-sm font-medium text-gray-700 mb-2">{locale === 'zh' ? '优化风格' : 'Optimization style'}</h3>
-          <select value={style} onChange={event => { const next = event.target.value as OptimizeStyle; setStyle(next); saveSettings({ optimizeStyle: next }) }} className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-700">
+          <select value={style} onChange={event => { const next = event.target.value as OptimizeStyle; setStyle(next); void saveSettings({ optimizeStyle: next }).then(() => trackExtensionEvent('ext_style_change', { from: style, to: next, source: 'settings' })).catch(() => undefined) }} className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-700">
             {styles.map(value => <option key={value} value={value}>{locale === 'zh' ? ({ concise: '简洁', professional: '专业', structured: '结构化', 'deep-analysis': '深度分析', 'content-creation': '内容创作', code: '适合代码' }[value]) : ({ concise: 'Concise', professional: 'Professional', structured: 'Structured', 'deep-analysis': 'Deep analysis', 'content-creation': 'Content creation', code: 'Code' }[value])}</option>)}
           </select>
         </div>
@@ -87,8 +87,8 @@ export function SettingsPanel({ locale, onLocaleChange, onBack }: Props) {
           </p>
           <p className="text-xs text-gray-400 mt-1">
             {locale === 'zh'
-              ? '完全本地运行的提示词增强；内置专业模板库'
-              : 'Fully local prompt enhancement with a professional template library.'}
+              ? '提示词优化与本地模板库'
+              : 'Prompt improvement with a locally stored template library.'}
           </p>
         </div>
 
@@ -98,8 +98,8 @@ export function SettingsPanel({ locale, onLocaleChange, onBack }: Props) {
           </h3>
           <p className="text-xs text-gray-500">
             {locale === 'zh'
-              ? '每日免费优化次数：10 次'
-              : 'Daily free optimizations: 10'}
+              ? '每 7 天可免费使用 5 次 AI 优化'
+              : '5 free AI improvements every 7 days'}
           </p>
         </div>
 
