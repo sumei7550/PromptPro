@@ -256,7 +256,10 @@ async function init() {
     }
   }
 
-  async function openMainPanel(initialMode: 'improve' | 'refine' = 'improve'): Promise<void> {
+  async function openMainPanel(
+    initialMode: 'improve' | 'refine' = 'improve',
+    startImproveImmediately = false,
+  ): Promise<void> {
     const usage = await getFreeUsageState()
     floatingBtn.setPanelOpen(true)
     promptPanel.open({
@@ -283,11 +286,15 @@ async function init() {
     })
     if (usage.quotaExhausted) {
       promptPanel.showQuotaExhausted(usage.resetAt)
+      return
+    }
+    if (startImproveImmediately && initialMode === 'improve' && activePlatform.readInput()?.text.trim()) {
+      void runImprove()
     }
   }
 
   floatingBtn.onClick(() => {
-    void openMainPanel()
+    void openMainPanel('improve', true)
   })
 
   floatingBtn.onRefine(() => {

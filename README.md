@@ -39,12 +39,13 @@ npm install
 npm run dev
 ```
 
-Vite + CRXJS 会输出到 `dist-new/`，支持 HMR 热更新。
+Vite + CRXJS 会将扩展构建产物按用途隔离：开发测试版输出到 `build/extension-dev/`，发布候选版输出到 `build/extension-release/`。开发版使用固定的开发公钥，适合长期加载和日常验证；发布候选版用于发布前检查。
 
 ### 生产构建
 
 ```bash
-npm run build
+npm run build:dev # 开发测试版
+npm run build     # 发布候选版
 ```
 
 ### 加载到 Chrome
@@ -52,7 +53,7 @@ npm run build
 1. 打开 `chrome://extensions/`
 2. 开启右上角 **开发者模式**
 3. 点击 **加载已解压的扩展程序**
-4. 选择项目 `dist-new/` 目录
+4. 选择项目 `build/extension-dev/` 目录（日常开发验证）或 `build/extension-release/` 目录（发布候选验证）
 5. 修改代码后点击插件卡片刷新按钮即可更新
 
 ---

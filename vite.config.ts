@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
   return {
     build: {
       // Keep development and production extension artifacts isolated.
-      outDir: isDevelopmentExtensionBuild ? 'dist-dev' : 'dist-new',
+      outDir: isDevelopmentExtensionBuild ? 'build/extension-dev' : 'build/extension-release',
     },
     plugins: [
       react(),
