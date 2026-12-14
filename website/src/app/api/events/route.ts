@@ -1,4 +1,22 @@
 const allowedOrigins = new Set((process.env.PROMPTPRO_ALLOWED_ORIGINS ?? '').split(',').map(value => value.trim()).filter(Boolean))
+const operatingSystems = new Set(['Windows', 'Mac OS X', 'Linux', 'Chrome OS', 'Android', 'OpenBSD', 'Fuchsia'])
+
+function geoProperties(request: Request): Record<string, string> {
+  // Vercel supplies these headers for deployed requests. Local requests normally omit them.
+  const result: Record<string, string> = {}
+  const country = request.headers.get('x-vercel-ip-country')?.toUpperCase()
+  if (country && /^[A-Z]{2}$/.test(country)) result.mp_country_code = country
+  const encodedCity = request.headers.get('x-vercel-ip-city')
+  if (encodedCity) {
+    try {
+      const city = decodeURIComponent(encodedCity).trim()
+      if (city.length <= 80 && /^[\p{L}\p{M}\p{N} .,'-]+$/u.test(city)) result.$city = city
+    } catch {
+      // Invalid location headers are omitted rather than sent as arbitrary text.
+    }
+  }
+  return result
+}
 
 const fields: Record<string, readonly string[]> = {
   locale: ['en', 'zh'],
@@ -79,13 +97,15 @@ export async function POST(request: Request): Promise<Response> {
     body = JSON.parse(raw)
   } catch { return new Response(null, { status: 400, headers: headers(origin) }) }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return new Response(null, { status: 400, headers: headers(origin) })
-  const { event, properties, sessionId } = body as Record<string, unknown>
+  const { event, properties, sessionId, os } = body as Record<string, unknown>
   if (typeof event !== 'string' || !Object.hasOwn(events, event) || typeof sessionId !== 'string' || !/^[0-9a-f-]{36}$/i.test(sessionId) || !properties || typeof properties !== 'object' || Array.isArray(properties)) {
     return new Response(null, { status: 400, headers: headers(origin) })
   }
   const entries = Object.entries(properties)
   const values = properties as Record<string, unknown>
   if (
+    (os !== undefined && (typeof os !== 'string' || !operatingSystems.has(os)))
+    ||
     entries.length > 6
     || required[event].some(key => !(key in values))
     || entries.some(([key, value]) => !events[event].includes(key) || typeof value !== 'string' || !fields[key]?.includes(value))
@@ -110,7 +130,7 @@ export async function POST(request: Request): Promise<Response> {
     const response = await fetch('https://api.mixpanel.com/track?ip=0&verbose=1', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify([{ event, properties: { ...properties, token, distinct_id: sessionId, $insert_id: crypto.randomUUID(), time: Math.floor(Date.now() / 1000) } }]),
+      body: JSON.stringify([{ event, properties: { ...properties, ...geoProperties(request), ...(os ? { $os: os } : {}), token, distinct_id: sessionId, $insert_id: crypto.randomUUID(), time: Math.floor(Date.now() / 1000) } }]),
       cache: 'no-store',
       signal: AbortSignal.timeout(4_000),
     })

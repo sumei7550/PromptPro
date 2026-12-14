@@ -42,7 +42,7 @@ export const platformsContent: PlatformsContent = {
     title: "Configuration is a starting point, not a stability promise.",
     description: "PromptPro can attempt to add its browser-side tools on configured websites. The experience may differ by platform because each site controls its own editor and page structure.",
     items: [
-      ["Optimize a prompt", "When the page input is recognized, local prompt refinement can be started from the PromptPro action."],
+      ["Optimize a prompt", "When the page input is recognized, AI prompt refinement can be started from the PromptPro action; local rules provide a fallback."],
       ["Reuse templates", "Templates can be browsed in the extension and inserted or copied when the current page input supports the action."],
       ["Keep the user in control", "PromptPro does not automatically navigate or submit a message on the user's behalf."],
     ].map(([title, description]) => ({ title, description })),

@@ -12,11 +12,11 @@ export const faqContent: FaqContent = {
       questions: [
         {
           question: "What is PromptPro?",
-          answer: "PromptPro is a Chrome extension for local prompt optimization and bilingual prompt templates. It helps you refine a prompt in the browser and reuse templates on supported AI websites.",
+          answer: "PromptPro is a Chrome extension for AI prompt optimization and bilingual prompt templates. It helps you refine a prompt before sending it and reuse templates on supported AI websites.",
         },
         {
           question: "How do I use PromptPro?",
-          answer: "Install the extension, open a supported AI website, and use the PromptPro action when an input is recognized. You can preview a local refinement, accept or cancel it, and apply the result yourself. Templates can be searched, customized, inserted, or copied from the extension.",
+          answer: "Install the extension, open a supported AI website, and use the PromptPro action when an input is recognized. You can preview an AI optimization, accept or cancel it, and apply the result yourself. Templates can be searched, customized, inserted, or copied from the extension.",
         },
         {
           question: "Which browsers are supported?",
@@ -37,7 +37,7 @@ export const faqContent: FaqContent = {
         },
         {
           question: "Does PromptPro send my prompts to AI services?",
-          answer: "The current source contains no PromptPro backend or remote optimization API. Prompt optimization and template variable replacement run in the extension with bundled local logic. PromptPro also does not automatically submit a message for you. If you choose to send text to a third-party AI website, that submission is handled by that website under its own terms and privacy practices.",
+          answer: "Yes. When you request AI optimization, the current prompt and minimum settings go to the PromptPro API and DeepSeek. If that service fails, bundled local rules may provide a fallback. Template search and variable replacement remain local. PromptPro does not automatically submit a message for you. See the Privacy page for details.",
         },
         {
           question: "How can I remove my data?",
@@ -73,7 +73,7 @@ export const faqContent: FaqContent = {
     },
   ],
   finalCta: {
-    title: "Ready to try a local prompt workflow?",
+    title: "Ready to try a clearer prompt workflow?",
     description: "Install PromptPro from the Chrome Web Store and explore prompt refinement and bilingual templates on supported AI websites.",
     label: "Add to Chrome",
   },

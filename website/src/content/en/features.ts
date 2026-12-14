@@ -6,13 +6,13 @@ export const featuresContent: FeaturesContent = {
     title: "Turn everyday prompts into reusable work.",
     description: "PromptPro helps you refine a prompt, find a useful starting point, and keep the parts of your workflow you want to use again.",
     primaryCta: "Add to Chrome",
-    note: "PromptPro uses local rules in the browser. Platform availability depends on the current version and validation status.",
+    note: "AI optimization sends the current prompt to the PromptPro API and DeepSeek; local rules provide a fallback. Platform availability depends on the current version and validation status.",
   },
   showcases: [
     {
       eyebrow: "01 · Refine",
       title: "Review a clearer prompt before you use it.",
-      description: "Start with the prompt already in your AI website. PromptPro applies local rules, shows the result for review, and lets you decide whether to apply it.",
+      description: "Start with the prompt already in your AI website. PromptPro sends it for AI optimization, shows the result for review, and lets you decide whether to apply it. Local rules can provide a fallback.",
       details: ["Work from the current input", "Review before applying", "Undo an applied result when needed"],
       image: "/images/product/raw/promptpro-prompt-optimization-review.png",
       imageAlt: "PromptPro optimization review showing an original prompt and a refined result beside an AI chat page",
@@ -58,7 +58,7 @@ export const featuresContent: FeaturesContent = {
   },
   finalCta: {
     title: "Make your next prompt easier to reuse.",
-    description: "Install PromptPro from the Chrome Web Store and try local prompt refinement and bilingual templates on supported AI websites.",
+    description: "Install PromptPro from the Chrome Web Store and try AI prompt refinement and bilingual templates on supported AI websites.",
     label: "Add to Chrome",
   },
 };

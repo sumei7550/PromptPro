@@ -2,11 +2,11 @@ import type { HomeContent } from "@/content/locales";
 
 export const homeContent: HomeContent = {
   hero: {
-    title: "Improve your prompts locally.",
+    title: "Improve your prompts before you send.",
     subtitle: "PromptPro is a Chrome extension for refining prompts in your browser and reusing bilingual templates on supported AI websites. No account required.",
     primaryCta: "Add to Chrome",
     secondaryCta: "Explore features",
-    note: "PromptPro handles prompt work in the browser. Platform availability depends on the current version and validation status.",
+    note: "AI optimization sends the current prompt to the PromptPro API and DeepSeek. Platform availability depends on the current version and validation status.",
   },
   productPreview: {
     eyebrow: "Product preview",
@@ -20,7 +20,7 @@ export const homeContent: HomeContent = {
     title: "Build a clearer, more reusable prompt workflow.",
     description: "PromptPro keeps the everyday work of improving and reusing prompts in one browser extension.",
     items: [
-      { marker: "01", title: "Local prompt optimization", description: "Refine the prompt you are working on with local rules, review the result, and apply it when it is ready." },
+      { marker: "01", title: "AI prompt optimization", description: "Improve the current prompt with AI, review the result, and apply it when ready. Local rules provide a fallback when the service is unavailable." },
       { marker: "02", title: "Bilingual prompt templates", description: "Browse reusable templates across writing, work, coding, translation, marketing, academic, analysis, and creative tasks." },
       { marker: "03", title: "Custom templates", description: "Save your own templates and fill in variables when a reusable workflow needs more context." },
       { marker: "04", title: "Local optimization history", description: "Revisit recent optimization records stored in your browser, without promising cloud backup or cross-device sync." },
@@ -30,12 +30,12 @@ export const homeContent: HomeContent = {
   },
   privacy: {
     eyebrow: "Privacy",
-    title: "Local-first by design.",
-    description: "PromptPro is designed to keep prompt work close to the browser. The extension does not require an account, and the current implementation does not add a remote prompt-processing service.",
+    title: "Clear data boundaries.",
+    description: "PromptPro does not require an account. AI optimization sends the current prompt to the PromptPro API and DeepSeek; saved templates, settings and history remain in browser storage.",
     items: [
       { title: "No account required", description: "Use the extension without creating a PromptPro account or signing in to a website service." },
       { title: "Stored in your browser", description: "Settings, templates, history, and usage data are stored through the extension's browser storage." },
-      { title: "No new remote prompt upload", description: "The current source does not add a remote prompt-processing request. Prompt handling stays within the browser." },
+      { title: "Controlled analytics", description: "Feature-use categories may be sent through the PromptPro API to Mixpanel. Prompt text and template content are excluded from analytics events." },
     ],
     linkLabel: "Read the privacy details",
   },
@@ -79,7 +79,7 @@ export const homeContent: HomeContent = {
   },
   finalCta: {
     title: "Make your next prompt easier to reuse.",
-    description: "Install PromptPro from the Chrome Web Store and try local prompt refinement and bilingual templates on supported AI websites.",
+    description: "Install PromptPro from the Chrome Web Store and try AI prompt refinement and bilingual templates on supported AI websites.",
     label: "Add to Chrome",
   },
 };

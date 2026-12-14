@@ -58,5 +58,5 @@ Vercel 使用该目录中的 `package.json` 执行安装和构建。Production �
 - Chrome 插件源码位于根目录 `src/`，官网不读取插件运行时 API；
 - Chrome 插件继续使用根目录构建配置和 `dist-new/`；
 - 官网使用自己的依赖、App Router 路由和 Next.js 构建目录；
-- 官网不接入数据库、登录、后端 API、分析、广告或遥测；
+- 官网不接入数据库或登录；现有 API 提供提示词优化与受控的插件事件转发，官网通过 Mixpanel 记录受控页面互动事件，不接入广告；
 - 官网页面只能根据 `docs/seo/PRODUCT_FACTS.md` 和验证文档补充公开内容。

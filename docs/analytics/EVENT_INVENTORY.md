@@ -1,12 +1,12 @@
 # PromptPro 埋点事件表
 
-状态：截至 2026-12-09 的源码盘点与实现。官网事件已实现；下列插件事件也已接入，但只有服务端配置 Mixpanel token 且请求来源在允许列表中时才会转发。
+状态：截至 2026-12-14 的源码盘点与实现。官网事件已实现；下列插件事件也已接入，但只有服务端配置 Mixpanel token 且请求来源在允许列表中时才会转发。
 
 ## 命名与边界
 
 | 来源 | 事件前缀 | 当前状态 | 发送位置 |
 |---|---|---|---|
-| 官网 | `web_` | 已实现；需配置 `NEXT_PUBLIC_MIXPANEL_TOKEN`，搜索爬虫不初始化 Mixpanel | `website/src/components/analytics/website-analytics.tsx` |
+| 官网 | `web_` | 已实现；需配置 `NEXT_PUBLIC_MIXPANEL_TOKEN` | `website/src/components/analytics/website-analytics.tsx` |
 | Chrome 插件 | `ext_` | 已接入；通过 PromptPro API 校验后转发 | `src/shared/analytics.ts`、`src/background/index.ts`、`website/src/app/api/events/route.ts` |
 
 事件名使用小写英文和下划线。官网的 `locale` 为 `en` / `zh-CN`；插件的 `locale` 为 `en` / `zh`。两个端的路径和平台字段不能混用。
@@ -57,6 +57,16 @@
 | `ext_pricing_click` | 用户主动打开价格页 | `source`: `prompt_panel` / `preview` | 了解升级入口使用量 |
 
 插件 `platform` 只能来自 `src/shared/types.ts` 的 `Platform` 枚举，`style` 只能来自 `OptimizeStyle` 枚举。`category` 只能来自内置分类 ID。模板插入当前通过消息发送，发送方无法确认目标输入框是否写入成功，因此 `insert` 只表示发起插入。事件使用当前 Service Worker 生命周期内的随机会话 ID，不跨会话保存；服务端对事件名、属性名和值做白名单校验，不记录事件正文，也不向 Mixpanel 转发客户端 IP。
+
+### Mixpanel 展示字段
+
+| Mixpanel 列 | 原始事件属性 | 来源 | 无值时 |
+|---|---|---|---|
+| City | `$city` | Vercel 根据请求 IP 推导的 `x-vercel-ip-city`，由 API 解码并限制长度、字符 | 不填，不以服务端所在城市代替 |
+| Country | `mp_country_code` | Vercel 的 `x-vercel-ip-country`，仅接受两位国家代码 | 不填 |
+| Operating System | `$os` | 扩展 Service Worker 的 `chrome.runtime.getPlatformInfo()`，映射到固定系统类别 | 不填 |
+
+这些字段附加到所有通过校验的 `ext_` 事件。地理信息为 IP 推导的大致位置，可能受 VPN 或代理影响；本地非 Vercel 环境没有城市和国家。仍使用 Mixpanel `ip=0`，不转发原始 IP 或完整 User-Agent。
 
 部署时 `/api/events` 复用官网的 `NEXT_PUBLIC_MIXPANEL_TOKEN`，并要求 `PROMPTPRO_ALLOWED_ORIGINS` 包含实际扩展 origin。未配置 token 时接口返回成功但不转发事件；本地验证应使用测试 Mixpanel Project。接口和扩展之间只走已有的 `prompt-pro-psi.vercel.app` 主机权限。
 

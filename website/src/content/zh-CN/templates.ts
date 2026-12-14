@@ -60,7 +60,7 @@ export const templatesContent: TemplatesContent = {
   ],
   finalCta: {
     title: "让下一次提示词更容易复用。",
-    description: "前往 Chrome Web Store 安装 PromptPro，在支持的 AI 网站中尝试本地提示词优化和双语模板。",
+    description: "前往 Chrome Web Store 安装 PromptPro，在支持的 AI 网站中尝试 AI 提示词优化和双语模板。",
     label: "添加到 Chrome",
   },
 };

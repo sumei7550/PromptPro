@@ -6,13 +6,13 @@ export const featuresContent: FeaturesContent = {
     title: "把日常提示词，整理成可以复用的工作方式。",
     description: "PromptPro 帮助你整理提示词、找到合适的起点，并把值得重复使用的部分留在自己的工作流程里。",
     primaryCta: "添加到 Chrome",
-    note: "PromptPro 在浏览器中使用本地规则处理提示词。平台可用性取决于当前版本和验证状态。",
+    note: "AI 优化会将当前提示词发送至 PromptPro API 和 DeepSeek；服务不可用时可使用本地规则回退。平台可用性取决于当前版本和验证状态。",
   },
   showcases: [
     {
       eyebrow: "01 · 整理",
       title: "先查看更清晰的提示词，再决定是否使用。",
-      description: "从 AI 网站当前输入框中的提示词开始。PromptPro 使用本地规则整理内容，展示结果供你确认，再由你决定是否应用。",
+      description: "从 AI 网站当前输入框中的提示词开始。PromptPro 将其发送用于 AI 优化，展示结果供你确认，再由你决定是否应用；服务不可用时可使用本地规则回退。",
       details: ["基于当前输入内容处理", "应用前先查看结果", "应用后需要时可以撤销"],
       image: "/images/product/raw/promptpro-prompt-optimization-review.png",
       imageAlt: "PromptPro 提示词优化预览，展示原始提示词和整理后的结果，并与 AI 对话页面并列",
@@ -58,7 +58,7 @@ export const featuresContent: FeaturesContent = {
   },
   finalCta: {
     title: "让下一次提示词更容易复用。",
-    description: "前往 Chrome Web Store 安装 PromptPro，在支持的 AI 网站中尝试本地提示词优化和双语模板。",
+    description: "前往 Chrome Web Store 安装 PromptPro，在支持的 AI 网站中尝试 AI 提示词优化和双语模板。",
     label: "添加到 Chrome",
   },
 };

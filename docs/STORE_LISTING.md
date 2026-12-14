@@ -1,25 +1,25 @@
-# PromptPro 1.1.0 Chrome Web Store listing
+# PromptPro 1.1.1 Chrome Web Store listing
 
 ## Recommended listing copy
 
 ### Title
 
-PromptPro: Local Prompt Optimizer
+PromptPro: AI Prompt Optimizer
 
 ### Short description
 
-Improve prompts locally and reuse 66 bilingual templates across AI websites.
+Improve prompts with AI and local fallback; reuse 66 bilingual templates across AI websites.
 
 ### Detailed description
 
 Write clearer prompts. Get more useful AI responses.
 
-PromptPro is a local-first Chrome extension that helps you improve prompts before sending them and reuse proven templates across the AI tools you already use. Prompt text is processed locally in the browser.
+PromptPro helps you improve prompts before sending them and reuse proven templates across the AI tools you already use. AI optimization sends your current prompt to the PromptPro API and DeepSeek; local optimization is available as a fallback.
 
 KEY FEATURES
 
 • One-click prompt enhancement directly on supported AI chat pages
-• Fully local optimization logic with no account and no prompt uploads
+• AI prompt optimization with local fallback and no PromptPro account
 • 66 ready-to-use bilingual templates for writing, coding, marketing, research, analysis and creative work
 • Search templates by task, keyword or category
 • Insert templates into ChatGPT, Claude, Gemini, DeepSeek, Doubao, Perplexity and other supported AI platforms
@@ -32,7 +32,7 @@ ChatGPT, Claude, Gemini, DeepSeek, Doubao, Perplexity, Copilot, Grok, Google AI 
 
 PRIVACY FIRST
 
-PromptPro does not require an account. When you use an optimization or insertion feature, the extension reads the relevant input or selected text and processes it locally. Your prompts, templates, settings and history stay in Chrome storage on your device. The extension does not use analytics, advertising, remote prompt processing, or automatic message submission.
+PromptPro does not require an account. When you request AI optimization, the current prompt and minimum settings are sent to the PromptPro API and DeepSeek. Saved templates, settings and optimization history remain in Chrome storage on your device. When analytics is configured, controlled feature-use events are sent through the PromptPro API to Mixpanel; they do not contain prompts, template text, search terms or chat content. The extension does not use advertising or automatically submit AI messages.
 
 HOW IT WORKS
 
@@ -48,9 +48,9 @@ PromptPro never automatically submits messages on your behalf.
 - `storage`: Saves settings, custom templates, optimization history and usage counters locally. A legacy setting may be read from Chrome Sync once for migration; ongoing storage uses local Chrome storage.
 - `scripting`: Used only after the user clicks Insert Template, as a one-time fallback to write the selected template into a supported page's input.
 - `contextMenus`: Lets the user save explicitly selected text as a local template draft.
-- Host permissions: Restrict the content script and input handling to the supported AI sites listed above. The extension does not read unrelated page content, navigate automatically, or submit messages.
+- Host permissions: Restrict content script and input handling to the supported AI sites listed above. The PromptPro API host is used for user-requested AI optimization and controlled analytics events. The extension does not read unrelated page content, navigate automatically, or submit messages.
 
-PromptPro's use of user data complies with the Chrome Web Store User Data Policy, including the Limited Use requirements. User data is used only to provide the extension's single purpose, is not sold or used for advertising, and is not transferred to third parties.
+PromptPro uses the current prompt for user-requested AI optimization through the PromptPro API and DeepSeek. It sends controlled feature-use event categories through the PromptPro API to Mixpanel when configured. It does not sell user data or use it for advertising. The full data flow is described in the English and Chinese privacy policies.
 
 ### ASO keyword coverage
 
@@ -62,10 +62,9 @@ Use the primary terms in the title and first two lines. Use secondary terms natu
 
 ## Upload assets
 
-- `store-assets/screenshot-01-optimize.png` — 1280×800
-- `store-assets/screenshot-02-library.png` — 1280×800
-- `store-assets/screenshot-03-privacy.png` — 1280×800
-- `store-assets/promo-marquee-1400x560.png` — 1400×560
-- `store-assets/promo-small-440x280.png` — 440×280
+- `store-assets/cws-screenshot-01-library.png` — 1280×800
+- `store-assets/cws-screenshot-03-search.png` — 1280×800
+- `store-assets/cws-screenshot-04-variables.png` — 1280×800
+- `store-assets/cws-screenshot-05-assets.png` — 1280×800
 
-The screenshot files are listing-ready product visuals and should be reviewed against the live UI before publication. Chrome Web Store screenshots and promotional images are uploaded in the Developer Dashboard; they are not part of the extension ZIP.
+Review screenshots against the live 1.1.1 UI before publication. Do not use `screenshot-03-privacy.png`, `cws-screenshot-02-optimize.png`, or the existing promotional images: they claim prompts are never uploaded or that optimization is always local. Chrome Web Store screenshots are uploaded in the Developer Dashboard; they are not part of the extension ZIP. Promotional images can be omitted until accurate replacements are ready.

@@ -10,8 +10,8 @@ export const faqContent: FaqContent = {
     {
       title: "产品",
       questions: [
-        { question: "PromptPro 是什么？", answer: "PromptPro 是一个用于本地提示词优化和双语提示词模板的 Chrome 扩展。它可以帮助你在浏览器中整理提示词，并在支持的 AI 网站中复用模板。" },
-        { question: "如何使用 PromptPro？", answer: "安装扩展后，打开支持的 AI 网站；当页面输入框能够被识别时，可以使用 PromptPro 操作入口。你可以预览本地整理结果，自行选择应用或取消。模板可以在扩展中搜索、填写、插入或复制。" },
+        { question: "PromptPro 是什么？", answer: "PromptPro 是一个提供 AI 提示词优化和双语提示词模板的 Chrome 扩展。它可以帮助你在发送前整理提示词，并在支持的 AI 网站中复用模板。" },
+        { question: "如何使用 PromptPro？", answer: "安装扩展后，打开支持的 AI 网站；当页面输入框能够被识别时，可以使用 PromptPro 操作入口。你可以预览 AI 优化结果，自行选择应用或取消。模板可以在扩展中搜索、填写、插入或复制。" },
         { question: "支持哪些浏览器？", answer: "当前产品事实确认的是基于 Chrome Manifest V3 扩展的 Chrome 支持。不能仅根据当前实现推断已支持 Edge、Firefox 或 Safari。" },
         { question: "是否需要账号？", answer: "不需要。PromptPro 不要求 PromptPro 账号或登录，当前实现也不会收集你的邮箱地址。" },
       ],
@@ -20,7 +20,7 @@ export const faqContent: FaqContent = {
       title: "隐私与数据",
       questions: [
         { question: "我的提示词和模板保存在哪里？", answer: "个人模板、已接受的优化历史和相关扩展数据会使用 chrome.storage.local 保存在浏览器中。只有在本地设置不存在时，扩展才会读取旧的 chrome.storage.sync 设置作为迁移来源；持续保存使用本地存储。" },
-        { question: "PromptPro 会把我的提示词发送给 AI 服务吗？", answer: "当前源码没有 PromptPro 后端或远程优化 API。提示词优化和模板变量替换由扩展中的本地逻辑完成。PromptPro 也不会自动代你提交消息。如果你主动将文本发送给第三方 AI 网站，该提交由该网站按照自己的条款和隐私规则处理。" },
+        { question: "PromptPro 会把我的提示词发送给 AI 服务吗？", answer: "会。你请求 AI 优化时，当前提示词和必要设置会发送至 PromptPro API 和 DeepSeek。服务失败时，本地规则可能提供回退。模板搜索和变量替换仍在本地完成。PromptPro 不会自动代你提交消息；详情见隐私说明。" },
         { question: "如何删除我的数据？", answer: "你可以从 Chrome 中移除 PromptPro 扩展，以删除 PromptPro 在浏览器本地保存的数据。当前扩展没有单独的一键删除数据控件，因此移除前请先备份你希望保留的个人内容。" },
       ],
     },
@@ -40,7 +40,7 @@ export const faqContent: FaqContent = {
     },
   ],
   finalCta: {
-    title: "准备好体验本地提示词工作流了吗？",
+    title: "准备好体验更清晰的提示词工作流了吗？",
     description: "前往 Chrome Web Store 安装 PromptPro，在支持的 AI 网站中探索提示词整理和双语模板。",
     label: "添加到 Chrome",
   },

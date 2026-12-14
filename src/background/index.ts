@@ -4,14 +4,32 @@ import { requestPromptProOptimization } from '@/services/promptpro-api-client'
 
 const ANALYTICS_ENDPOINT = 'https://prompt-pro-psi.vercel.app/api/events'
 const analyticsSessionId = crypto.randomUUID()
+const mixpanelOs: Record<chrome.runtime.PlatformOs, string> = {
+  win: 'Windows',
+  mac: 'Mac OS X',
+  linux: 'Linux',
+  cros: 'Chrome OS',
+  android: 'Android',
+  openbsd: 'OpenBSD',
+  fuchsia: 'Fuchsia',
+}
+let operatingSystemPromise: Promise<string | undefined> | null = null
+
+function getOperatingSystem(): Promise<string | undefined> {
+  operatingSystemPromise ??= chrome.runtime.getPlatformInfo()
+    .then(info => mixpanelOs[info.os])
+    .catch(() => undefined)
+  return operatingSystemPromise
+}
 
 async function sendAnalyticsEvent(event: unknown, properties: unknown): Promise<void> {
   if (typeof event !== 'string' || !event.startsWith('ext_') || !properties || typeof properties !== 'object' || Array.isArray(properties)) return
   try {
+    const os = await getOperatingSystem()
     await fetch(ANALYTICS_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event, properties, sessionId: analyticsSessionId }),
+      body: JSON.stringify({ event, properties, sessionId: analyticsSessionId, ...(os ? { os } : {}) }),
       credentials: 'omit',
       cache: 'no-store',
       signal: AbortSignal.timeout(4_000),

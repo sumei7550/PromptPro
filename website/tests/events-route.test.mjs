@@ -8,10 +8,10 @@ const { POST } = await import('../src/app/api/events/route.ts')
 const origin = process.env.PROMPTPRO_ALLOWED_ORIGINS
 const sessionId = '83be6f07-1e1e-4aa8-bd65-c1497cb7beab'
 
-function request(payload, requestOrigin = origin) {
+function request(payload, requestOrigin = origin, extraHeaders = {}) {
   return new Request('https://prompt-pro-psi.vercel.app/api/events', {
     method: 'POST',
-    headers: { Origin: requestOrigin, 'Content-Type': 'application/json' },
+    headers: { Origin: requestOrigin, 'Content-Type': 'application/json', ...extraHeaders },
     body: JSON.stringify(payload),
   })
 }
@@ -33,6 +33,8 @@ test('accepts only controlled extension events and removes the client IP', async
     assert.equal(sent.properties.distinct_id, sessionId)
     assert.equal(sent.properties.token, 'test-token')
     assert.equal(sent.properties.prompt, undefined)
+    assert.equal(sent.properties.$city, undefined)
+    assert.equal(sent.properties.mp_country_code, undefined)
   } finally {
     globalThis.fetch = previousFetch
   }
@@ -46,9 +48,35 @@ test('rejects content fields and unknown events before forwarding', async () => 
     assert.equal((await POST(request({ event: 'ext_popup_open', properties: { locale: 'en', prompt: 'private text' }, sessionId }))).status, 400)
     assert.equal((await POST(request({ event: 'ext_unknown', properties: {}, sessionId }))).status, 400)
     assert.equal((await POST(request({ event: 'ext_popup_open', properties: {}, sessionId }))).status, 400)
+    assert.equal((await POST(request({ event: 'ext_popup_open', properties: { locale: 'en' }, sessionId, os: 'Windows 11 private text' }))).status, 400)
+    assert.equal((await POST(request({ event: 'ext_popup_open', properties: { locale: 'en', $city: 'Paris' }, sessionId }))).status, 400)
     assert.equal((await POST(request({ event: 'ext_improve_result', properties: { platform: 'chatgpt', style: 'structured', result: 'failed' }, sessionId }))).status, 400)
     assert.equal((await POST(request({ event: 'ext_popup_open', properties: { locale: 'en' }, sessionId }, 'https://example.com'))).status, 403)
     assert.equal(called, false)
+  } finally {
+    globalThis.fetch = previousFetch
+  }
+})
+
+test('adds Vercel city and country plus the extension OS to Mixpanel event properties', async () => {
+  const previousFetch = globalThis.fetch
+  let sent
+  globalThis.fetch = async (_url, options) => {
+    ;[sent] = JSON.parse(options.body)
+    return new Response(JSON.stringify({ status: 1 }), { status: 200 })
+  }
+  try {
+    const response = await POST(request(
+      { event: 'ext_language_switch', properties: { from: 'en', to: 'zh' }, sessionId, os: 'Windows' },
+      origin,
+      { 'x-vercel-ip-country': 'DE', 'x-vercel-ip-city': 'M%C3%BCnchen', 'x-forwarded-for': '203.0.113.1' },
+    ))
+    assert.equal(response.status, 204)
+    assert.equal(sent.properties.$city, 'München')
+    assert.equal(sent.properties.mp_country_code, 'DE')
+    assert.equal(sent.properties.$os, 'Windows')
+    assert.equal(sent.properties.ip, undefined)
+    assert.equal(sent.properties.$mp_raw_user_agent, undefined)
   } finally {
     globalThis.fetch = previousFetch
   }

@@ -42,7 +42,7 @@ export const platformsContent: PlatformsContent = {
     title: "代码配置是起点，不代表稳定承诺。",
     description: "PromptPro 可以尝试在已配置的网站中添加浏览器端工具。由于每个平台控制自己的编辑器和页面结构，实际体验可能不同。",
     items: [
-      ["优化提示词", "当页面输入框能够被识别时，可以从 PromptPro 操作入口开始本地提示词整理。"],
+      ["优化提示词", "当页面输入框能够被识别时，可以从 PromptPro 操作入口开始 AI 提示词优化；本地规则提供回退。"],
       ["复用模板", "可以在扩展中浏览模板；当前页面输入框支持时，可执行插入或复制操作。"],
       ["由用户保持控制", "PromptPro 不会自动导航，也不会代替用户提交或发送消息。"],
     ].map(([title, description]) => ({ title, description })),

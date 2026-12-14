@@ -28,10 +28,12 @@ function resetStorage(settings?: Record<string, unknown>) {
 
 test('new users start with five persistent AI improves and a rolling resetAt', async () => {
   resetStorage()
+  const before = Date.now()
   const initial = await getFreeUsageState()
+  const after = Date.now()
   assert.equal(initial.used, 0)
   assert.equal(initial.remaining, 5)
-  assert.equal(initial.resetAt, Date.now() + FREE_IMPROVE_WINDOW)
+  assert.ok(initial.resetAt >= before + FREE_IMPROVE_WINDOW && initial.resetAt <= after + FREE_IMPROVE_WINDOW)
   await consumeFreeAiImproves()
   assert.equal((await getFreeUsageState()).remaining, 4)
 })
@@ -73,9 +75,11 @@ test('legacy daily fields do not reset or restore one-time quota across refresh'
 
 test('exhausted legacy quota migrates without immediately restoring five', async () => {
   resetStorage({ freeAiImproveUsed: MAX_FREE_AI_IMPROVES, dailyUsage: 10, lastResetDate: '2000-01-01' })
+  const before = Date.now()
   const usage = await getFreeUsageState()
+  const after = Date.now()
   assert.equal(usage.remaining, 0)
-  assert.equal(usage.resetAt, Date.now() + FREE_IMPROVE_WINDOW)
+  assert.ok(usage.resetAt >= before + FREE_IMPROVE_WINDOW && usage.resetAt <= after + FREE_IMPROVE_WINDOW)
 })
 
 test('quota resets at resetAt and creates the next rolling resetAt', async () => {

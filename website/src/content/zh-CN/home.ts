@@ -2,11 +2,11 @@ import type { HomeContent } from "@/content/locales";
 
 export const homeContent: HomeContent = {
   hero: {
-    title: "本地优化提示词，快速复用双语模板。",
+    title: "发送前优化提示词，快速复用双语模板。",
     subtitle: "PromptPro 是一款 Chrome 扩展，可在支持的 AI 网站中帮助你整理提示词，并在浏览器本地复用中英双语模板。无需账号。",
     primaryCta: "添加到 Chrome",
     secondaryCta: "查看功能",
-    note: "PromptPro 在浏览器中处理提示词。平台可用性取决于当前版本和验证状态。",
+    note: "AI 优化会将当前提示词发送至 PromptPro API 和 DeepSeek。平台可用性取决于当前版本和验证状态。",
   },
   productPreview: {
     eyebrow: "产品预览",
@@ -20,7 +20,7 @@ export const homeContent: HomeContent = {
     title: "让提示词更清晰，也更容易复用。",
     description: "PromptPro 将日常的提示词优化和复用流程放在同一个浏览器扩展中。",
     items: [
-      { marker: "01", title: "本地提示词优化", description: "使用本地规则整理当前提示词，先查看结果，再决定是否应用。" },
+      { marker: "01", title: "AI 提示词优化", description: "使用 AI 优化当前提示词，先查看结果再决定是否应用；服务不可用时可使用本地规则回退。" },
       { marker: "02", title: "双语模板库", description: "按写作、职场、编程、翻译、营销、学术、分析和创意等场景浏览可复用模板。" },
       { marker: "03", title: "自定义模板", description: "保存个人模板，并在需要时填写模板变量。" },
       { marker: "04", title: "本地优化历史", description: "查看保存在浏览器本地的近期优化记录，不承诺云端备份或跨设备同步。" },
@@ -30,12 +30,12 @@ export const homeContent: HomeContent = {
   },
   privacy: {
     eyebrow: "隐私",
-    title: "以本地处理为基础。",
-    description: "PromptPro 让提示词处理尽量靠近浏览器完成。扩展无需账号，当前实现没有新增远程提示词处理服务。",
+    title: "清晰的数据边界。",
+    description: "PromptPro 无需账号。AI 优化会将当前提示词发送至 PromptPro API 和 DeepSeek；已保存模板、设置和历史仍保存在浏览器中。",
     items: [
       { title: "无需账号", description: "不需要创建 PromptPro 账号，也不需要登录云端服务。" },
       { title: "保存在浏览器本地", description: "设置、模板、历史和使用次数通过扩展的浏览器存储保存。" },
-      { title: "提示词不上传到新的远程服务", description: "当前源码没有新增远程提示词处理请求，官网表述与扩展隐私说明保持一致。" },
+      { title: "受控分析事件", description: "功能使用类别可能经 PromptPro API 发送至 Mixpanel；分析事件不包含提示词和模板正文。" },
     ],
     linkLabel: "阅读隐私说明",
   },
@@ -79,7 +79,7 @@ export const homeContent: HomeContent = {
   },
   finalCta: {
     title: "让下一次提示词更容易复用。",
-    description: "前往 Chrome Web Store 安装 PromptPro，在支持的 AI 网站中尝试本地提示词优化和双语模板。",
+    description: "前往 Chrome Web Store 安装 PromptPro，在支持的 AI 网站中尝试 AI 提示词优化和双语模板。",
     label: "添加到 Chrome",
   },
 };

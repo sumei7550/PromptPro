@@ -60,7 +60,7 @@ export const templatesContent: TemplatesContent = {
   ],
   finalCta: {
     title: "Make your next prompt easier to reuse.",
-    description: "Install PromptPro from the Chrome Web Store and try local prompt refinement and bilingual templates on supported AI websites.",
+    description: "Install PromptPro from the Chrome Web Store and try AI prompt refinement and bilingual templates on supported AI websites.",
     label: "Add to Chrome",
   },
 };
