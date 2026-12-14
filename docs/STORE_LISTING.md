@@ -1,4 +1,4 @@
-# PromptPro 1.1.1 Chrome Web Store listing
+# PromptPro 1.1.2 Chrome Web Store listing
 
 ## Recommended listing copy
 
@@ -67,4 +67,4 @@ Use the primary terms in the title and first two lines. Use secondary terms natu
 - `store-assets/cws-screenshot-04-variables.png` — 1280×800
 - `store-assets/cws-screenshot-05-assets.png` — 1280×800
 
-Review screenshots against the live 1.1.1 UI before publication. Do not use `screenshot-03-privacy.png`, `cws-screenshot-02-optimize.png`, or the existing promotional images: they claim prompts are never uploaded or that optimization is always local. Chrome Web Store screenshots are uploaded in the Developer Dashboard; they are not part of the extension ZIP. Promotional images can be omitted until accurate replacements are ready.
+Review screenshots against the live 1.1.2 UI before publication. Do not use `screenshot-03-privacy.png`, `cws-screenshot-02-optimize.png`, or the existing promotional images: they claim prompts are never uploaded or that optimization is always local. Chrome Web Store screenshots are uploaded in the Developer Dashboard; they are not part of the extension ZIP. Promotional images can be omitted until accurate replacements are ready.
