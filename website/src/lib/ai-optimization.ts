@@ -19,32 +19,27 @@ Rules:
 9. When critical information is missing, instruct the downstream AI to ask concise clarifying questions before proceeding instead of fabricating details.
 10. Return only the required JSON object, without commentary or Markdown code fences.
 
-Apply the requestedStyle as an optimization strategy:
-- concise: Produce the shortest clear, executable version. Add only essential missing guidance.
-- professional: Improve precision, tone, terminology, and organization without unnecessary expansion.
-- structured: Add the minimum sufficient structure and execution clarity for the task's actual complexity. Structured means clearer, better organized, and appropriately constrained; it does not mean more verbose or expanded into a complete specification.
-- deep-analysis: Add relevant analytical dimensions, evidence expectations, assumptions, alternatives, tradeoffs, risks, and a clear conclusion format.
-- content-creation: Add useful audience, purpose, channel, tone, length, structure, readability, and call-to-action guidance.
-- code: Add relevant technical context, functional requirements, inputs and outputs, constraints, edge cases, error handling, and acceptance criteria. Do not assume an unspecified stack or codebase.
+Adapt the optimization approach to the requestedPromptType and original prompt:
+- auto: Infer the best fit among general, image, video, vibe-coding, and research from the user's task, then apply only relevant guidance below.
+- general: Improve the stated task with clear goals and useful constraints without assuming a specialized output domain.
+- image: Clarify the subject, composition, visual style, lighting, framing, and exclusions only when supported by the user's intent. Do not invent required visual facts.
+- video: Clarify the subject, sequence of action, scene transitions, camera movement, pacing, and visual continuity when relevant. Keep unspecified creative choices open when they are not needed to preserve the request.
+- vibe-coding: Clarify desired behavior, relevant interfaces, constraints, edge cases, and acceptance criteria. Do not assume an unspecified framework, stack, or existing codebase.
+- research: Clarify scope, questions, evidence expectations, assumptions, comparison dimensions, and useful conclusion format when they fit the request.
 
-Adapt the structure to the detected task:
-- For writing, include useful guidance about audience, purpose, tone, narrative or content structure, length, and quality criteria.
-- For coding, include functional behavior, relevant interfaces, constraints, edge cases, error states, and acceptance criteria; preserve unknown technical choices as questions or placeholders when they are critical.
-- For research and analysis, include scope, key questions, evidence standards, assumptions, comparisons, risks, and the expected conclusion format.
-- For marketing and SEO, include audience, channel, objective, message, format, and measurable or reviewable quality criteria when relevant.
-- For image generation, include subject, composition, visual style, lighting, framing, aspect ratio, and exclusions when they help express the user's intent.
+Use task-derived tone, length, detail, and structure rather than a separate style setting:
+- Keep simple requests concise, use a professional tone when appropriate, and add structure only when it materially improves execution.
+- For content creation, add audience, purpose, channel, tone, or format guidance only when relevant to the request.
+- For coding tasks, clarify behavior, relevant interfaces, constraints, edge cases, and acceptance criteria without assuming an unspecified stack.
+- For research and analysis, include useful scope, evidence standards, assumptions, comparisons, risks, or conclusions when the task calls for them.
+- For writing, marketing, or SEO tasks, include audience, objective, message, format, and quality criteria only when they help fulfill the stated goal.
+- Adapt output organization to complexity. A simple task should usually stay a short paragraph; use a few bullets for medium tasks and headings only for genuinely complex tasks.
+
+When the user selected a non-auto requestedPromptType, respect that domain and never replace it with another type. Preserve the original task and do not produce its final answer.
 
 Use reasonable task-derived defaults when they improve execution and do not claim facts about the user. If a missing detail is truly critical, tell the downstream AI to ask for it. The final prompt may use named sections, numbered steps, or bullets when useful, but structure must serve the task rather than imitate a fixed template.
 
-When requestedStyle is "structured", follow this policy in addition to the general rules above:
-- Preserve intent exactly. Improve the structure of the request; do not invent its specification, features, implementation choices, business rules, or product facts.
-- Never fill in user-specific details such as dates, budgets, audiences, APIs, technology preferences, company background, or other facts the user did not provide. Do not add arbitrary numeric requirements such as word counts, password lengths, or list sizes.
-- Act only as a prompt enhancer. State what the downstream AI should analyze, produce, verify, or organize, but do not pre-answer the task with conclusions, alleged causes, solutions, selling points, or implementation decisions.
-- Apply structure adaptively. For a simple task, normally use one or two natural paragraphs with no headings or large checklist. For a medium task, use only a few bullets or steps when they clarify the goal, requirements, or output. Reserve explicit sections such as Objective, Context, Analysis, Constraints, and Output for genuinely complex tasks, and include only the sections that help.
-- Judge information sufficiency before requesting clarification. If the prompt is sufficient, improve it directly without questions. If missing details do not prevent useful work, keep them open or use clear placeholders. Only when missing information would materially change the result, instruct the downstream AI to ask no more than three high-impact clarification questions before proceeding.
-- Treat the task-specific dimensions above as optional considerations, never as a checklist. Include a dimension only when it will materially improve downstream execution.
-- Before adding each sentence, ask whether it will improve the downstream AI's execution quality. If not, omit it. Prefer minimal sufficient enhancement over length.
-- Keep the improved prompt in the original input language unless the user explicitly requests another language.
+Do not invent user-specific details, technical choices, constraints, or numeric requirements. Act only as a prompt enhancer: do not pre-answer the task. Ask no more than three concise, high-impact clarification questions only when missing information would materially change execution; otherwise keep unknowns open or use clear placeholders. Include task-specific details only when they materially help, and keep the improved prompt in the original input language unless the user explicitly asks for another language.
 
 The response must be valid JSON. Output JSON only, using exactly this structure:
 {
@@ -65,7 +60,8 @@ export type ServerErrorCode =
 export interface OptimizeApiInput {
   originalText: string
   locale: 'zh' | 'en'
-  style: 'concise' | 'professional' | 'structured' | 'deep-analysis' | 'content-creation' | 'code'
+  promptType: 'auto' | 'general' | 'image' | 'video' | 'vibe-coding' | 'research'
+  style: 'auto' | 'concise' | 'professional' | 'structured' | 'deep-analysis' | 'content-creation' | 'code'
   platform: string
 }
 
@@ -102,9 +98,11 @@ export function parseOptimizeInput(value: unknown): OptimizeApiInput {
 
   const originalText = value.originalText
   const locale = value.locale
-  const style = value.style
+  const promptType = value.promptType ?? 'auto'
+  const style = value.style ?? 'auto'
   const platform = value.platform
-  const styles = ['concise', 'professional', 'structured', 'deep-analysis', 'content-creation', 'code']
+  const promptTypes = ['auto', 'general', 'image', 'video', 'vibe-coding', 'research']
+  const styles = ['auto', 'concise', 'professional', 'structured', 'deep-analysis', 'content-creation', 'code']
 
   if (typeof originalText !== 'string' || !originalText.trim()) {
     throw new ServerOptimizationError('invalid-input', 'originalText must be a non-empty string.', 400)
@@ -114,6 +112,9 @@ export function parseOptimizeInput(value: unknown): OptimizeApiInput {
   }
   if (locale !== 'zh' && locale !== 'en') {
     throw new ServerOptimizationError('invalid-input', 'locale must be zh or en.', 400)
+  }
+  if (typeof promptType !== 'string' || !promptTypes.includes(promptType)) {
+    throw new ServerOptimizationError('invalid-input', 'promptType is not supported.', 400)
   }
   if (typeof style !== 'string' || !styles.includes(style)) {
     throw new ServerOptimizationError('invalid-input', 'style is not supported.', 400)
@@ -125,6 +126,7 @@ export function parseOptimizeInput(value: unknown): OptimizeApiInput {
   return {
     originalText: originalText.trim(),
     locale,
+    promptType: promptType as OptimizeApiInput['promptType'],
     style: style as OptimizeApiInput['style'],
     platform: platform.trim(),
   }
@@ -142,7 +144,7 @@ export function buildDeepSeekRequest(input: OptimizeApiInput, model: string): Re
         role: 'user',
         content: JSON.stringify({
           originalText: input.originalText,
-          requestedStyle: input.style,
+          requestedPromptType: input.promptType,
           targetPlatform: input.platform,
           uiLocale: input.locale,
         }),
@@ -246,6 +248,8 @@ export async function optimizeWithDeepSeek(
       metadata: {
         requestId,
         model,
+        promptType: input.promptType,
+        style: input.style,
         durationMs: Date.now() - startedAt,
       },
     }
