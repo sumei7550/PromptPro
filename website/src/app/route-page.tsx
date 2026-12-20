@@ -6,6 +6,7 @@ import { HomePage } from "@/components/home/home-page";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { PlatformsPage } from "@/components/platforms/platforms-page";
+import { PricingPage } from "@/components/pricing/pricing-page";
 import { PrivacyPage } from "@/components/privacy/privacy-page";
 import { FaqStructuredData, HomepageStructuredData, LandingFaqStructuredData } from "@/components/seo/structured-data";
 import { getLandingFaq, SeoLandingPage, type SeoLandingKind } from "@/components/seo-pages/seo-landing-page";
@@ -31,7 +32,7 @@ import { templatesContent as zhTemplatesContent } from "@/content/zh-CN/template
 import { termsContent as zhTermsContent } from "@/content/zh-CN/terms";
 import type { SupportedLocale } from "@/content/locales";
 
-const pages = new Set(["features", "privacy", "platforms", "templates", "faq", "support", "terms"]);
+const pages = new Set(["features", "privacy", "platforms", "templates", "pricing", "faq", "help", "support", "terms"]);
 const landingPages = new Map<string, SeoLandingKind>([
   ["prompt-optimizer", "prompt-optimizer"],
   ["json-prompt-generator", "json-prompt-generator"],
@@ -56,6 +57,10 @@ export function LocalizedRoutePage({ segments, locale }: { segments: string[]; l
   }
   if (segments.length !== 1 || !pages.has(page)) notFound();
 
+  if (page === "pricing") {
+    return <><SiteHeader locale={locale} pathname={pathname} /><PricingPage locale={locale} /><SiteFooter locale={locale} /></>;
+  }
+
   const featuresContent = isChinese ? zhFeaturesContent : enFeaturesContent;
   const privacyContent = isChinese ? zhPrivacyContent : enPrivacyContent;
   const platformsContent = isChinese ? zhPlatformsContent : enPlatformsContent;
@@ -64,5 +69,5 @@ export function LocalizedRoutePage({ segments, locale }: { segments: string[]; l
   const supportContent = isChinese ? zhSupportContent : enSupportContent;
   const termsContent = isChinese ? zhTermsContent : enTermsContent;
 
-  return <>{page === "faq" && <FaqStructuredData content={faqContent} locale={locale} path={pathname} />}<SiteHeader locale={locale} pathname={pathname} />{page === "features" ? <FeaturesPage locale={locale} content={featuresContent} /> : page === "privacy" ? <PrivacyPage locale={locale} content={privacyContent} /> : page === "platforms" ? <PlatformsPage locale={locale} content={platformsContent} /> : page === "templates" ? <TemplatesPage locale={locale} content={templatesContent} /> : page === "faq" ? <FaqPage locale={locale} content={faqContent} /> : page === "support" ? <SupportPage locale={locale} content={supportContent} /> : page === "terms" ? <TermsPage locale={locale} content={termsContent} /> : <TodoPage locale={locale} path={pathname} />}<SiteFooter locale={locale} /></>;
+  return <>{page === "faq" && <FaqStructuredData content={faqContent} locale={locale} path={pathname} />}<SiteHeader locale={locale} pathname={pathname} />{page === "features" ? <FeaturesPage locale={locale} content={featuresContent} /> : page === "privacy" ? <PrivacyPage locale={locale} content={privacyContent} /> : page === "platforms" ? <PlatformsPage locale={locale} content={platformsContent} /> : page === "templates" ? <TemplatesPage locale={locale} content={templatesContent} /> : page === "faq" ? <FaqPage locale={locale} content={faqContent} /> : page === "help" || page === "support" ? <SupportPage locale={locale} content={supportContent} /> : page === "terms" ? <TermsPage locale={locale} content={termsContent} /> : <TodoPage locale={locale} path={pathname} />}<SiteFooter locale={locale} /></>;
 }

@@ -16,7 +16,9 @@ export const supportContent: SupportContent = {
   troubleshooting: [
     { title: "Check the extension", description: "Confirm that PromptPro is enabled in Chrome." },
     { title: "Refresh the page", description: "Refresh the AI website page and try the action again." },
-    { title: "Check the website", description: "Confirm that the current website is in the configured or verified range." },
+    { title: "Enable the site", description: "On a supported AI website, click the PromptPro toolbar icon and choose Enable if prompted." },
+    { title: "Check your AI allowance", description: "The Improve side panel shows your remaining free uses. The free plan includes 5 AI improvements per 7-day period." },
+    { title: "Send feedback", description: "Open Feedback in the extension side panel to report a problem or share an idea." },
     { title: "Share useful context", description: "For compatibility issues, include your browser and the website where the issue occurred. Avoid sharing sensitive prompt content." },
   ],
   compatibilityNote: {

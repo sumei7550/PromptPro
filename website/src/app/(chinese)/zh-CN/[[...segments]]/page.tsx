@@ -4,7 +4,7 @@ import { LocalizedRoutePage } from "@/app/route-page";
 import { getMetadata } from "@/lib/seo";
 
 const paths = [
-  [], ["features"], ["privacy"], ["platforms"], ["templates"], ["faq"], ["support"], ["terms"],
+  [], ["features"], ["privacy"], ["platforms"], ["templates"], ["pricing"], ["faq"], ["help"], ["support"], ["terms"],
   ["tools", "prompt-optimizer"], ["tools", "json-prompt-generator"], ["use-cases", "chatgpt-prompt-optimizer"],
 ];
 

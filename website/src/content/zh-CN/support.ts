@@ -16,7 +16,9 @@ export const supportContent: SupportContent = {
   troubleshooting: [
     { title: "检查扩展", description: "确认 PromptPro 已在 Chrome 中启用。" },
     { title: "刷新页面", description: "刷新 AI 网站页面后，再次尝试相关操作。" },
-    { title: "确认网站范围", description: "确认当前网站属于已配置或已验证范围。" },
+    { title: "启用当前网站", description: "在支持的 AI 网站上点击浏览器工具栏中的 PromptPro 图标，按提示启用当前网站。" },
+    { title: "查看 AI 优化额度", description: "侧边栏会显示剩余免费次数，免费版每 7 天可使用 5 次 AI 优化。" },
+    { title: "提交反馈", description: "点击扩展侧边栏中的反馈按钮，即可报告问题或提交建议。" },
     { title: "提供必要信息", description: "反馈兼容性问题时，请提供浏览器和出现问题的网站信息，避免分享敏感提示词内容。" },
   ],
   compatibilityNote: {
