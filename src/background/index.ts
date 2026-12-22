@@ -1,8 +1,8 @@
 import { getFreeUsageState } from '@/shared/storage'
-import { PRICING_URL } from '@/shared/constants'
+import { ANALYTICS_API_ENDPOINT, PRICING_URL } from '@/shared/constants'
 import { requestPromptProOptimization } from '@/services/promptpro-api-client'
+import { openPromptLibrary } from './open-prompt-library'
 
-const ANALYTICS_ENDPOINT = 'https://prompt-pro-psi.vercel.app/api/events'
 const analyticsSessionId = crypto.randomUUID()
 const mixpanelOs: Record<chrome.runtime.PlatformOs, string> = {
   win: 'Windows',
@@ -26,7 +26,7 @@ async function sendAnalyticsEvent(event: unknown, properties: unknown): Promise<
   if (typeof event !== 'string' || !event.startsWith('ext_') || !properties || typeof properties !== 'object' || Array.isArray(properties)) return
   try {
     const os = await getOperatingSystem()
-    await fetch(ANALYTICS_ENDPOINT, {
+    await fetch(ANALYTICS_API_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ event, properties, sessionId: analyticsSessionId, ...(os ? { os } : {}) }),
@@ -43,13 +43,36 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({ id: 'save-selection-as-template', title: 'Save selection as PromptPro template', contexts: ['selection'] })
 })
 
+chrome.action.onClicked.addListener(async (tab) => {
+  if (tab.windowId === undefined) return
+  await chrome.sidePanel.open({ windowId: tab.windowId })
+})
+
 chrome.contextMenus.onClicked.addListener((info) => {
   if (info.menuItemId === 'save-selection-as-template' && info.selectionText?.trim()) {
     chrome.storage.local.set({ pendingTemplateDraft: info.selectionText.trim() })
   }
 })
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === 'OPEN_PROMPT_LIBRARY') {
+    const windowId = sender.tab?.windowId
+    if (windowId === undefined) {
+      sendResponse({ success: false, error: 'window-unavailable' })
+      return false
+    }
+    void openPromptLibrary(windowId, {
+      openSidePanel: targetWindowId => chrome.sidePanel.open({ windowId: targetWindowId }),
+      selectLibrary: () => chrome.storage.local.set({ pendingSidePanelSection: 'library' }),
+    })
+      .then(() => sendResponse({ success: true }))
+      .catch(error => {
+        console.error('Could not open Prompt Library side panel.', error)
+        sendResponse({ success: false, error: 'side-panel-open-failed' })
+      })
+    return true
+  }
+
   if (message.type === 'PROMPTPRO_TRACK_EVENT') {
     void sendAnalyticsEvent(message.event, message.properties).then(() => sendResponse({ ok: true }))
     return true

@@ -1,0 +1,9 @@
+[
+  { "id": "story-auto", "promptType": "auto", "locale": "en", "original": "write a story" },
+  { "id": "leave-email-general", "promptType": "general", "locale": "zh", "original": "写一封请假邮件" },
+  { "id": "payment-failure-research", "promptType": "research", "locale": "zh", "original": "帮我分析支付失败原因" },
+  { "id": "react-login-vibe-coding", "promptType": "vibe-coding", "locale": "zh", "original": "写一个 React 登录组件" },
+  { "id": "future-city-image", "promptType": "image", "locale": "en", "original": "Create an image of a futuristic city" },
+  { "id": "city-video", "promptType": "video", "locale": "en", "original": "Create a cinematic video of a city at night" },
+  { "id": "ai-testing-research", "promptType": "research", "locale": "en", "original": "Research the impact of AI on software testing" }
+]

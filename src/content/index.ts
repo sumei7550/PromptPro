@@ -94,7 +94,6 @@ async function init() {
 
     improveInFlight = true
     floatingBtn.setState('loading')
-    let style = 'structured'
     let engine: 'ai' | 'local' = 'ai'
 
     try {
@@ -107,17 +106,18 @@ async function init() {
       }
 
       const settings = await getSettings()
-      style = settings.optimizeStyle
-      trackExtensionEvent('ext_improve_start', { platform: platform.name, style, locale: getLocale() })
+      trackExtensionEvent('ext_improve_start', { platform: platform.name, style: 'auto', locale: getLocale() })
       const request = {
         originalText: text,
         locale: getLocale(),
         platform: platform.name as Platform,
-        style: settings.optimizeStyle,
+        promptType: settings.promptType,
+        style: 'auto',
       } as const
       const initialResult = await optimizePrompt(request)
       engine = getOptimizationMode(initialResult) === 'ai' ? 'ai' : 'local'
       if (getOptimizationMode(initialResult) === 'ai') await consumeFreeAiImproves(1)
+      await recordOptimization({ originalText: text, optimizedText: initialResult.improvedText, style: 'auto' })
       const remainingAfterInitial = (await getFreeUsageState()).remaining
       const promptPanelMount = promptPanel.handoff()
       floatingBtn.setState('ready')
@@ -127,19 +127,20 @@ async function init() {
         getLocale(),
         remainingAfterInitial,
         (await getFreeUsageState()).resetAt,
-        settings.optimizeStyle,
-        async nextStyle => {
+        async () => {
           const currentUsage = await getFreeUsageState()
           if (currentUsage.remaining <= 0) {
             trackExtensionEvent('ext_quota_exhausted', { platform: platform.name, entry: 'retry' })
             throw Object.assign(new Error('Free AI Improve quota exhausted.'), { code: 'quota-exhausted' })
           }
-          const regenerated = await optimizePrompt({ ...request, style: nextStyle })
+          const regenerated = await optimizePrompt(request)
           engine = getOptimizationMode(regenerated) === 'ai' ? 'ai' : 'local'
           return regenerated
         },
         async result => {
           if (getOptimizationMode(result) === 'ai') await consumeFreeAiImproves(1)
+          await recordOptimization({ originalText: text, optimizedText: result.improvedText, style: 'auto' })
+          return (await getFreeUsageState()).remaining
         },
         async improvedText => platform.replaceInput(improvedText, inputSnapshot ?? undefined),
         promptPanelMount,
@@ -152,7 +153,6 @@ async function init() {
         return
       }
 
-      await recordOptimization({ originalText: text, optimizedText: preview.text, style: preview.style })
       trackExtensionEvent('ext_improve_result', { platform: platform.name, style: preview.style, result: 'applied', engine })
       floatingBtn.setState('success')
       showToast(t('toast.optimized'), 'info', {
@@ -165,7 +165,7 @@ async function init() {
         },
       })
     } catch (error) {
-      trackExtensionEvent('ext_improve_result', { platform: platform.name, style, result: 'failed', error_code: classifyOptimizationError(error) })
+      trackExtensionEvent('ext_improve_result', { platform: platform.name, style: 'auto', result: 'failed', error_code: classifyOptimizationError(error) })
       console.error('[PromptPro] optimization failed', error)
       promptPanel.close()
       floatingBtn.setState('error')
@@ -196,7 +196,27 @@ async function init() {
     })
   })
 
-  chrome.runtime.onMessage.addListener((message) => {
+  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (message.type === 'PROMPTPRO_OPEN_IMPROVE') {
+      const text = typeof message.payload?.text === 'string' ? message.payload.text.trim() : ''
+      if (!text) return
+      void platform.replaceInput(text).then(result => {
+        if (result.success) floatingBtn.trigger()
+      }).catch(error => console.warn('[PromptPro] prompt handoff failed', error))
+      return
+    }
+
+    if (message.type === 'PROMPTPRO_INSERT_PROMPT') {
+      const text = typeof message.payload?.text === 'string' ? message.payload.text : ''
+      if (!text.trim()) {
+        sendResponse({ success: false })
+        return
+      }
+      void platform.replaceInput(text).then(result => sendResponse({ success: result.success }))
+        .catch(() => sendResponse({ success: false }))
+      return true
+    }
+
     if (message.type === 'INSERT_TEMPLATE') {
       void platform.replaceInput(message.payload.text).then(result => {
         if (!result.success) console.warn(`[PromptPro] template insertion failed: ${result.reason}`)

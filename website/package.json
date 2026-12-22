@@ -6,7 +6,8 @@
     "dev": "next dev -H 0.0.0.0",
     "build": "next build",
     "start": "next start -H 0.0.0.0",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:api": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {
     "mixpanel-browser": "^2.82.1",

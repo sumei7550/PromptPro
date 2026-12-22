@@ -33,13 +33,13 @@ Prompt enhancement uses the PromptPro API and DeepSeek. Only the current prompt 
 npm install
 ```
 
-### 开发模式
+### 本地测试构建
 
 ```bash
-npm run dev
+npm run build:dev
 ```
 
-Vite + CRXJS 会输出到 `dist-new/`，支持 HMR 热更新。
+Vite + CRXJS 会固定输出到 `dist-dev/`。本地开发、Chrome 验收和问题复现只加载这个目录；修改代码后重新执行同一命令，再在扩展管理页点击刷新。
 
 ### 生产构建
 
@@ -47,13 +47,15 @@ Vite + CRXJS 会输出到 `dist-new/`，支持 HMR 热更新。
 npm run build
 ```
 
+生产候选输出到 `dist-release/`，仅用于发布检查和打包，不作为日常测试目录。
+
 ### 加载到 Chrome
 
 1. 打开 `chrome://extensions/`
 2. 开启右上角 **开发者模式**
 3. 点击 **加载已解压的扩展程序**
-4. 选择项目 `dist-new/` 目录
-5. 修改代码后点击插件卡片刷新按钮即可更新
+4. 选择项目 `dist-dev/` 目录
+5. 后续始终复用这个已加载目录；运行 `npm run build:dev` 后点击插件卡片刷新按钮即可更新
 
 ---
 
@@ -61,8 +63,8 @@ npm run build
 
 1. 打开任意支持的 AI 平台
 2. **优化提示词：** 在输入框输入文本 → 点击右上角紫色浮动按钮 → 自动优化并填回
-3. **插入模板：** 点击浏览器工具栏 PromptPro 图标 → 选择分类/搜索 → 点击"插入"
-4. **切换语言：** Popup 顶部 EN/中 按钮
+3. **插入模板：** 点击浏览器工具栏 PromptPro 图标打开侧边栏 → 选择模板分类/搜索 → 点击“插入”
+4. **切换语言：** 在侧边栏设置中切换语言
 
 ---
 

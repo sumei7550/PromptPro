@@ -61,6 +61,14 @@ test('preserves the existing optimization style behavior', async () => {
   assert.notEqual(concise.improvedText, code.improvedText)
 })
 
+test('maps Auto Style to the unchanged structured local fallback behavior', async () => {
+  const auto = await engine.optimize(request('Explain TypeScript generics', 'auto'))
+  const structured = await engine.optimize(request('Explain TypeScript generics', 'structured'))
+
+  assert.equal(auto.improvedText, structured.improvedText)
+  assert.equal(auto.metadata?.style, 'auto')
+})
+
 test('converts unexpected engine exceptions into a controlled engine-failed error', async () => {
   const failingEngine: OptimizationEngine = {
     id: 'failing-test-engine',

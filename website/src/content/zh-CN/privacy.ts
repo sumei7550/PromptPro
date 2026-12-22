@@ -5,7 +5,7 @@ export const privacyContent: PrivacyContent = {
     eyebrow: "隐私",
     title: "隐私政策",
     description: "说明 PromptPro 如何访问、处理和保存你的数据。",
-    updated: "最后更新：2026 年 9 月 5 日",
+    updated: "最后更新：2026 年 12 月 14 日",
   },
   sections: [
     {
@@ -23,13 +23,14 @@ export const privacyContent: PrivacyContent = {
         "你主动选中并通过 PromptPro 右键菜单选择保存的文本。",
         "你创建、导入、编辑、复制或删除的自定义模板。",
         "你接受优化结果后生成的优化历史。",
-        "扩展设置和本地使用状态，例如语言、优化风格和每日功能计数。",
+        "扩展设置和本地使用状态，例如语言、Prompt Type、为兼容保留的旧版 Style 偏好和每日功能计数。",
+        "你主动提交的反馈正文，以及界面语言、扩展版本、可选的支持平台类别和提交时间。",
       ],
     },
     {
       title: "3. 提示词处理",
       paragraphs: [
-        "当你请求 AI 优化时，PromptPro 会将当前提示词和最少的优化设置（语言、风格和目标平台）发送到 PromptPro API，再由该 API 转发给 DeepSeek。请求不包含页面 DOM、Cookie、完整对话历史、已保存提示词、本地优化历史或无关页面内容。",
+        "当你请求 AI 优化时，PromptPro 会将当前提示词和最少的优化设置（语言、Prompt Type、始终为 Auto 的 Style 兼容值和目标平台）发送到 PromptPro API，再由该 API 转发给 DeepSeek。请求不包含页面 DOM、Cookie、完整对话历史、已保存提示词、本地优化历史或无关页面内容。",
         "AI 服务发生网络、超时、响应格式或服务异常时，PromptPro 可能使用扩展内置的本地规则回退。模板搜索和模板变量替换仍在扩展本地完成。",
         "当你请求优化或插入模板时，PromptPro 会将文本写回相关页面的输入框；不会代替你自动提交 AI 消息。",
       ],
@@ -59,6 +60,7 @@ export const privacyContent: PrivacyContent = {
       paragraphs: [
         "AI 优化仅将当前提示词和最少请求设置发送到 PromptPro API 与 DeepSeek。服务端实现不会主动将提示词正文持久化到应用数据库，也不会将正文写入应用日志；DeepSeek 会依据其适用条款和数据处理规则处理请求。",
         "扩展不会随优化请求发送已保存模板、本地历史、设置集合、Cookie、页面 DOM、完整对话或无关页面内容。独立的分析请求仅将受控操作类别经 PromptPro API 发送至 Mixpanel。",
+        "当你提交反馈时，PromptPro 会将反馈正文和最少提交上下文（界面语言、扩展版本、来源及可选的支持平台类别）发送到 PromptPro API。API 将这些信息保存到 PromptPro 的 Supabase 数据库，供开发者查看并用于产品改进。反馈提交不包含邮箱、账号身份、页面 URL、提示词历史或无关浏览器内容。",
         "当你主动点击相关链接时，PromptPro 可能打开 Ko-fi 支持页面或 GitHub 仓库等外部页面。这些导航由用户触发，PromptPro 不会将你的提示词、模板或历史内容附加到这些链接中。",
       ],
     },
@@ -91,6 +93,7 @@ export const privacyContent: PrivacyContent = {
       paragraphs: [
         "你可以在 PromptPro 中删除单个自定义模板。当前官网和扩展没有专门的“一键清空全部优化历史”按钮。临时保存的选中文本草稿会在弹窗读取后删除。",
         "你也可以通过 Chrome 的扩展数据管理功能或卸载扩展来移除本地扩展数据。根据 Chrome 的扩展存储行为，卸载扩展时会移除该扩展对应的 `chrome.storage.local` 数据。当前 PromptPro API 实现不会为优化请求创建应用数据库记录。",
+        "反馈提交会单独保存在 PromptPro 数据库中，直到不再需要用于查看、支持或产品改进。由于反馈提交不要求账号或邮箱，如果你没有在反馈中提供足够信息，PromptPro 后续可能无法识别某一条匿名反馈属于你。",
       ],
     },
     {

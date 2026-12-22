@@ -1,0 +1,1111 @@
+{
+  "project": "products-prod",
+  "project_ref": "vkdvzyfefnbgqjzqpzvp",
+  "catalog_rows": [
+    {
+      "section": "default_acl",
+      "object_name": "postgres / public / S",
+      "details": {
+        "acl": [
+          "postgres=rwU/postgres",
+          "anon=rwU/postgres",
+          "authenticated=rwU/postgres",
+          "service_role=rwU/postgres"
+        ]
+      }
+    },
+    {
+      "section": "default_acl",
+      "object_name": "postgres / public / f",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "anon=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ]
+      }
+    },
+    {
+      "section": "default_acl",
+      "object_name": "postgres / public / r",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "anon=arwdDxtm/postgres",
+          "authenticated=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ]
+      }
+    },
+    {
+      "section": "default_acl",
+      "object_name": "supabase_admin / public / S",
+      "details": {
+        "acl": [
+          "postgres=rwU/supabase_admin",
+          "anon=rwU/supabase_admin",
+          "authenticated=rwU/supabase_admin",
+          "service_role=rwU/supabase_admin"
+        ]
+      }
+    },
+    {
+      "section": "default_acl",
+      "object_name": "supabase_admin / public / f",
+      "details": {
+        "acl": [
+          "postgres=X/supabase_admin",
+          "anon=X/supabase_admin",
+          "authenticated=X/supabase_admin",
+          "service_role=X/supabase_admin"
+        ]
+      }
+    },
+    {
+      "section": "default_acl",
+      "object_name": "supabase_admin / public / r",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/supabase_admin",
+          "anon=arwdDxtm/supabase_admin",
+          "authenticated=arwdDxtm/supabase_admin",
+          "service_role=arwdDxtm/supabase_admin"
+        ]
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.activate_purchase(p_purchase uuid, p_poll text, p_installation uuid, p_refresh text)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.activate_purchase(p_purchase uuid, p_poll text, p_installation uuid, p_refresh text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare s purchase_sessions; o orders; l licenses; a activations; begin\r\n select * into s from purchase_sessions where id=p_purchase and poll_hash=p_poll for update;\r\n if not found or s.source<>'extension' or s.installation_id<>p_installation then raise exception 'UNAUTHORIZED'; end if;\r\n if s.expires_at<now() then raise exception 'EXPIRED'; end if;\r\n select * into o from orders where purchase_id=s.id and closed_at is null;\r\n if not found or o.status<>'paid' then raise exception 'NOT_PAID'; end if;\r\n select * into l from licenses where order_id=o.id for update;\r\n if not found or l.revoked_at is not null then raise exception 'REVOKED'; end if;\r\n if l.first_activated_at is null then\r\n  update licenses set first_activated_at=now(),expires_at=case o.plan when 'trial' then now()+interval '72 hours' when 'month' then now()+interval '30 days' else null end\r\n  where id=l.id returning * into l;\r\n  update purchase_sessions set expires_at=now()+interval '7 days' where id=s.id;\r\n end if;\r\n if l.expires_at is not null and l.expires_at<=now() then raise exception 'EXPIRED'; end if;\r\n select * into a from activations where license_id=l.id and installation_id=p_installation;\r\n if found then\r\n  if a.revoked_at is not null or a.refresh_hash<>p_refresh then raise exception 'REVOKED'; end if;\r\n else\r\n  if exists(select 1 from activations where license_id=l.id and revoked_at is null) then raise exception 'DEVICE_LIMIT'; end if;\r\n  insert into activations(license_id,installation_id,refresh_hash) values(l.id,p_installation,p_refresh) returning * into a;\r\n end if;\r\n return jsonb_build_object('activation_id',a.id,'license_id',l.id,'expires_at',l.expires_at,'plan',o.plan);\r\nend $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.claim_checkout_capture(p_order uuid, p_provider text)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.claim_checkout_capture(p_order uuid, p_provider text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\n                        declare claimed boolean; begin\r\n                         update orders set capture_started_at=coalesce(capture_started_at,now())\r\n                          where id=p_order and provider_order_id=p_provider and status='created' and closed_at is null;\r\n                           claimed:=found;\r\n                            if claimed then perform public.claim_trial_purchase_email(p_order); end if;\r\n                             return claimed;\r\n                             end $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.claim_trial_purchase_email(p_order uuid)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.claim_trial_purchase_email(p_order uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\n   declare o orders; reservation trial_purchase_emails; previous orders; begin\r\n    select * into o from orders where id=p_order for update;\r\n     if not found then raise exception 'ORDER_CHANGED'; end if;\r\n      if o.plan<>'trial' then return true; end if;\r\n       if o.purchase_email is null then raise exception 'INVALID_PURCHASE_EMAIL'; end if;\r\n        insert into trial_purchase_emails(email,order_id) values(lower(o.purchase_email),o.id) on conflict(email) do nothing;\r\n         select * into reservation from trial_purchase_emails where email=lower(o.purchase_email) for update;\r\n          -- Paid order history is authoritative; the ledger also preserves consumed/refunded usage.\r\n           if exists(select 1 from orders where plan='trial' and purchase_email=lower(o.purchase_email) and status='paid' and id<>o.id) then raise exception 'TRIAL_EMAIL_USED'; end if;\r\n            if reservation.order_id=o.id then return true; end if;\r\n             if reservation.used_at is not null then raise exception 'TRIAL_EMAIL_USED'; end if;\r\n              select * into previous from orders where id=reservation.order_id;\r\n               if previous.closed_at is null and (previous.status='paid' or previous.capture_started_at is not null or previous.checkout_expires_at>now()) then raise exception 'TRIAL_EMAIL_PENDING'; end if;\r\n                update trial_purchase_emails set order_id=o.id where email=lower(o.purchase_email);\r\n                 return true;\r\n                 end $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.close_checkout_order(p_order uuid, p_provider text, p_reason text, p_provider_unpaid boolean)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.close_checkout_order(p_order uuid, p_provider text, p_reason text, p_provider_unpaid boolean)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\n                                                                  begin\r\n                                                                   if p_reason is null or p_reason not in ('cancelled','expired') then return false; end if;\r\n                                                                    update orders set closed_at=now(),close_reason=p_reason\r\n                                                                     where id=p_order and provider_order_id is not distinct from p_provider\r\n                                                                      and status='created' and closed_at is null\r\n                                                                       and (capture_started_at is null or (p_provider is not null and p_provider_unpaid))\r\n                                                                        and (p_reason='cancelled' or checkout_expires_at<=now());\r\n                                                                         return found;\r\n                                                                         end $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.confirm_recovery(p_ticket text)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.confirm_recovery(p_ticket text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare t recovery_tokens; s recovery_sessions; l licenses; o orders; begin\r\n select * into t from recovery_tokens where ticket_hash=p_ticket for update;\r\n if not found then raise exception 'UNAUTHORIZED'; end if;\r\n if t.superseded_at is not null then raise exception 'EXPIRED'; end if;\r\n if t.consumed_at is not null then raise exception 'RECOVERY_USED'; end if;\r\n select * into s from recovery_sessions where id=t.session_id;\r\n if s.expires_at<=now() then raise exception 'EXPIRED'; end if;\r\n select * into l from licenses where id=t.license_id for update;\r\n select * into o from orders where id=l.order_id;\r\n if l.revoked_at is not null or o.status<>'paid' then raise exception 'REVOKED'; end if;\r\n if l.expires_at is not null and l.expires_at<=now() then raise exception 'PLAN_EXPIRED'; end if;\r\n if t.expires_at<=now() then raise exception 'EXPIRED'; end if;\r\n update recovery_tokens set confirmed_at=coalesce(confirmed_at,now()) where id=t.id;\r\n return true;\r\nend $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.consume_rate(p_key text, p_limit integer)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.consume_rate(p_key text, p_limit integer)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare n integer; begin\r\n insert into rate_buckets values(p_key,date_trunc('minute',now()),1)\r\n on conflict(key) do update set bucket=date_trunc('minute',now()),\r\n hits=case when rate_buckets.bucket=date_trunc('minute',now()) then rate_buckets.hits+1 else 1 end returning hits into n;\r\n return n<=p_limit;\r\nend $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.exchange_checkout(p_ticket text, p_website text)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.exchange_checkout(p_ticket text, p_website text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare s purchase_sessions; begin\r\n select * into s from purchase_sessions where ticket_hash=p_ticket for update;\r\n  if not found or s.ticket_used_at is not null or s.ticket_created_at<now()-interval '10 minutes' or s.expires_at<=now() then raise exception 'UNAUTHORIZED'; end if;\r\n   update purchase_sessions set ticket_used_at=now(),website_hash=p_website where id=s.id;\r\n    return s.id;\r\n    end $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.issue_recovery(p_session uuid, p_order uuid, p_ticket text, p_note text)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.issue_recovery(p_session uuid, p_order uuid, p_ticket text, p_note text)\n RETURNS timestamp with time zone\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare s recovery_sessions; o orders; l licenses; until_at timestamptz; begin\r\n select * into s from recovery_sessions where id=p_session for update;\r\n if not found or s.expires_at<=now() then raise exception 'EXPIRED'; end if;\r\n select * into o from orders where id=p_order for update;\r\n if not found or o.status<>'paid' then raise exception 'NOT_PAID'; end if;\r\n select * into l from licenses where order_id=o.id for update;\r\n if not found or l.revoked_at is not null then raise exception 'REVOKED'; end if;\r\n if l.expires_at is not null and l.expires_at<=now() then raise exception 'EXPIRED'; end if;\r\n if exists(select 1 from recovery_tokens where session_id=s.id and consumed_at is not null) then raise exception 'RECOVERY_USED'; end if;\r\n update recovery_tokens set superseded_at=now() where session_id=s.id and consumed_at is null and superseded_at is null;\r\n until_at:=least(now()+interval '24 hours',s.expires_at,coalesce(l.expires_at,'infinity'::timestamptz));\r\n insert into recovery_tokens(session_id,license_id,ticket_hash,expires_at,operator_note) values(s.id,l.id,p_ticket,until_at,p_note);\r\n return until_at;\r\nend $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.record_capture(p_order uuid, p_capture text, p_payer text)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.record_capture(p_order uuid, p_capture text, p_payer text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare o orders; begin\r\n select * into o from orders where id=p_order for update;\r\n if not found or o.closed_at is not null or o.status in ('refunded','reversed') then raise exception 'REVOKED'; end if;\r\n -- Only the legacy trial gate left exactly this unfulfilled, captured review shape.\r\n if o.status='review' and (o.plan<>'trial' or o.paid_at is not null or o.payer_ref is not null or o.provider_capture_id is distinct from p_capture or o.provider_capture_id is null or exists(select 1 from licenses where order_id=o.id)) then raise exception 'REVOKED'; end if;\r\n if o.status='paid' then\r\n  if o.provider_capture_id<>p_capture then raise exception 'REVOKED'; end if;\r\n  return jsonb_build_object('status','paid');\r\n end if;\r\n -- Money already captured must be honored, including late external settlements.\r\n -- Eligibility is checked before approval/capture, never by rejecting a paid trial.\r\n update orders set status='paid',paid_at=now(),provider_capture_id=p_capture,payer_ref=p_payer where id=o.id;\r\n insert into licenses(order_id) values(o.id) on conflict(order_id) do nothing;\r\n if o.plan='trial' and o.purchase_email is not null then\r\n  insert into trial_purchase_emails(email,order_id,used_at) values(lower(o.purchase_email),o.id,now())\r\n  on conflict(email) do update set order_id=case when trial_purchase_emails.used_at is null then excluded.order_id else trial_purchase_emails.order_id end,used_at=coalesce(trial_purchase_emails.used_at,excluded.used_at);\r\n end if;\r\n return jsonb_build_object('status','paid');\r\nend $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.record_capture(p_order uuid, p_capture text, p_payer text, p_payer_email text)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.record_capture(p_order uuid, p_capture text, p_payer text, p_payer_email text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\n                             declare result jsonb; begin\r\n                              result:=public.record_capture(p_order,p_capture,p_payer);\r\n                               if result->>'status'='paid' and p_payer_email is not null and length(p_payer_email)<=254 and p_payer_email ~ '^[^[:space:]@<>]+@[^[:space:]@<>]+\\.[^[:space:]@<>]+$' then\r\n                                 update orders set paypal_payer_email=lower(trim(p_payer_email)) where id=p_order and provider_capture_id=p_capture;\r\n                                  end if;\r\n                                   return result;\r\n                                   end $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.record_transaction_alias(p_transaction text, p_order uuid, p_source text, p_note text)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.record_transaction_alias(p_transaction text, p_order uuid, p_source text, p_note text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare o orders; existing uuid; begin\r\n select * into o from orders where id=p_order for update;\r\n if not found or o.environment<>'live' or o.status<>'paid' then raise exception 'NOT_PAID'; end if;\r\n if p_transaction=o.provider_capture_id then return true; end if;\r\n if exists(select 1 from orders where provider_capture_id=p_transaction and id<>p_order) then raise exception 'TRANSACTION_ALIAS_CONFLICT'; end if;\r\n insert into paypal_transaction_aliases(transaction_id,order_id,source,operator_note) values(p_transaction,p_order,p_source,p_note)\r\n on conflict(transaction_id) do nothing;\r\n select order_id into existing from paypal_transaction_aliases where transaction_id=p_transaction;\r\n if existing<>p_order then raise exception 'TRANSACTION_ALIAS_CONFLICT'; end if;\r\n return true;\r\nend $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.redeem_recovery(p_session uuid, p_secret text, p_installation uuid, p_refresh text)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.redeem_recovery(p_session uuid, p_secret text, p_installation uuid, p_refresh text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\n                          declare s recovery_sessions; t recovery_tokens; l licenses; o orders; a activations; begin\r\n                           select * into s from recovery_sessions where id=p_session and secret_hash=p_secret for update;\r\n                            if not found or s.installation_id<>p_installation then raise exception 'UNAUTHORIZED'; end if;\r\n                             if s.expires_at<=now() then raise exception 'EXPIRED'; end if;\r\n                              select * into t from recovery_tokens where session_id=s.id and superseded_at is null order by issued_at desc limit 1 for update;\r\n                               if not found or t.confirmed_at is null then raise exception 'RECOVERY_PENDING'; end if;\r\n                                -- Short retry window recovers a lost response; it never extends the license.\r\n                                 if (t.consumed_at is null and t.expires_at<=now()) or (t.consumed_at is not null and t.consumed_at<now()-interval '1 hour') then raise exception 'EXPIRED'; end if;\r\n                                  select * into l from licenses where id=t.license_id for update;\r\n                                   select * into o from orders where id=l.order_id;\r\n                                    if l.revoked_at is not null or o.status<>'paid' then raise exception 'REVOKED'; end if;\r\n                                     if l.expires_at is not null and l.expires_at<=now() then raise exception 'EXPIRED'; end if;\r\n                                      if t.consumed_at is not null then\r\n                                        select * into a from activations where license_id=l.id and installation_id=s.installation_id and revoked_at is null and refresh_hash=p_refresh;\r\n                                          if not found then raise exception 'REVOKED'; end if;\r\n                                           else\r\n                                             if l.first_activated_at is null then\r\n                                                update licenses set first_activated_at=now(),expires_at=case o.plan when 'trial' then now()+interval '72 hours' when 'month' then now()+interval '30 days' else null end where id=l.id returning * into l;\r\n                                                  end if;\r\n                                                    update activations set revoked_at=coalesce(revoked_at,now()) where license_id=l.id;\r\n                                                      insert into activations(license_id,installation_id,refresh_hash) values(l.id,s.installation_id,p_refresh)\r\n                                                        on conflict(license_id,installation_id) do update set refresh_hash=excluded.refresh_hash,revoked_at=null\r\n                                                          returning * into a;\r\n                                                            update recovery_tokens set consumed_at=now() where id=t.id;\r\n                                                             end if;\r\n                                                              return jsonb_build_object('activation_id',a.id,'license_id',l.id,'expires_at',l.expires_at,'plan',o.plan);\r\n                                                              end $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.refresh_activation(p_refresh text, p_installation uuid)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.refresh_activation(p_refresh text, p_installation uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare a activations; l licenses; o orders; begin\r\n select * into a from activations where refresh_hash=p_refresh and installation_id=p_installation;\r\n if not found then raise exception 'UNAUTHORIZED'; end if;\r\n select * into l from licenses where id=a.license_id;\r\n select * into o from orders where id=l.order_id;\r\n if a.revoked_at is not null or l.revoked_at is not null or o.status<>'paid' then raise exception 'REVOKED'; end if;\r\n if l.expires_at is not null and l.expires_at<=now() then raise exception 'EXPIRED'; end if;\r\n return jsonb_build_object('activation_id',a.id,'license_id',l.id,'expires_at',l.expires_at,'plan',o.plan);\r\nend $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.reserve_checkout_order(p_purchase uuid, p_website text, p_plan text, p_amount integer, p_email text, p_expected uuid)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.reserve_checkout_order(p_purchase uuid, p_website text, p_plan text, p_amount integer, p_email text, p_expected uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\n                   declare s purchase_sessions; current_id uuid; begin\r\n                    select * into s from purchase_sessions where id=p_purchase and website_hash=p_website for update;\r\n                     if not found then raise exception 'UNAUTHORIZED'; end if;\r\n                      if p_expected is not null then\r\n                        select id into current_id from orders where purchase_id=s.id and closed_at is null for update;\r\n                          if current_id is distinct from p_expected then raise exception 'ORDER_CHANGED'; end if;\r\n                           end if;\r\n                            return public.reserve_order(p_purchase,p_website,p_plan,p_amount,p_email);\r\n                            end $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.reserve_order(p_purchase uuid, p_website text, p_plan text, p_amount integer)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.reserve_order(p_purchase uuid, p_website text, p_plan text, p_amount integer)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\n        declare s purchase_sessions; o orders; begin\r\n         select * into s from purchase_sessions where id=p_purchase and website_hash=p_website for update;\r\n          if not found or s.ticket_used_at is null or s.ticket_used_at<now()-interval '24 hours' or s.expires_at<=now() then raise exception 'UNAUTHORIZED'; end if;\r\n           select * into o from orders where purchase_id=s.id and closed_at is null for update;\r\n            if found then\r\n              if o.plan<>p_plan and o.status='created' then raise exception 'ORDER_PLAN_LOCKED'; end if;\r\n                return to_jsonb(o);\r\n                 end if;\r\n                  insert into orders(purchase_id,plan,amount_minor) values(s.id,p_plan,p_amount) returning * into o;\r\n                   return to_jsonb(o);\r\n                   end $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.reserve_order(p_purchase uuid, p_website text, p_plan text, p_amount integer, p_email text)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.reserve_order(p_purchase uuid, p_website text, p_plan text, p_amount integer, p_email text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\n                 declare o orders; begin\r\n                  if p_email is null or length(p_email)>254 or p_email !~ '^[^[:space:]@<>]+@[^[:space:]@<>]+\\.[^[:space:]@<>]+$' then raise exception 'INVALID_PURCHASE_EMAIL'; end if;\r\n                   select * into o from jsonb_populate_record(null::orders,public.reserve_order(p_purchase,p_website,p_plan,p_amount));\r\n                    if o.status<>'created' then return to_jsonb(o); end if;\r\n                     if o.purchase_email is not null and o.purchase_email<>lower(trim(p_email)) then raise exception 'PURCHASE_EMAIL_LOCKED'; end if;\r\n                      update orders set purchase_email=lower(trim(p_email)) where id=o.id returning * into o;\r\n                       perform public.claim_trial_purchase_email(o.id);\r\n                        return to_jsonb(o);\r\n                        end $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.reserve_recovery_email(p_session uuid, p_secret text, p_email_hash text)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.reserve_recovery_email(p_session uuid, p_secret text, p_email_hash text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare s recovery_sessions; begin\r\n if p_email_hash is null or p_email_hash !~ '^[0-9a-f]{64}$' then raise exception 'UNAUTHORIZED'; end if;\r\n select * into s from recovery_sessions where id=p_session and secret_hash=p_secret for update;\r\n if not found or s.expires_at<=now() then raise exception 'UNAUTHORIZED'; end if;\r\n perform pg_advisory_xact_lock(101010);\r\n if (select count(*) from recovery_email_attempts where created_at>now()-interval '24 hours')>=80\r\n or (select count(*) from recovery_email_attempts where email_hash=p_email_hash and created_at>now()-interval '24 hours')>=5\r\n or (select count(*) from recovery_email_attempts where session_id=p_session and created_at>now()-interval '24 hours')>=12\r\n or exists(select 1 from recovery_email_attempts where email_hash=p_email_hash and created_at>now()-interval '30 seconds') then return false; end if;\r\n insert into recovery_email_attempts(session_id,email_hash) values(p_session,p_email_hash);\r\n return true;\r\nend $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.resume_checkout(p_purchase uuid, p_poll text, p_ticket text)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.resume_checkout(p_purchase uuid, p_poll text, p_ticket text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\n                            declare s purchase_sessions; o orders; begin\r\n                             select * into s from purchase_sessions where id=p_purchase and poll_hash=p_poll for update;\r\n                              if not found then raise exception 'UNAUTHORIZED'; end if;\r\n                               if s.expires_at<=now() then raise exception 'EXPIRED'; end if;\r\n                                select * into o from orders where purchase_id=s.id and closed_at is null;\r\n                                 if found and o.status='paid' then return jsonb_build_object('status','paid'); end if;\r\n                                  if found and o.status in ('refunded','reversed','review') then raise exception 'REVOKED'; end if;\r\n                                   update purchase_sessions set ticket_hash=p_ticket,ticket_created_at=now(),ticket_used_at=null where id=s.id;\r\n                                    return jsonb_build_object('status',coalesce(o.status,'not_created'));\r\n                                    end $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "function",
+      "object_name": "public.revoke_order(p_provider_order text, p_state text)",
+      "details": {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "owner": "postgres",
+        "settings": [
+          "search_path=public, pg_temp"
+        ],
+        "definition": "CREATE OR REPLACE FUNCTION public.revoke_order(p_provider_order text, p_state text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare o orders; effective_state text; begin\r\n if p_state not in ('refunded','reversed','review') then raise exception 'REVOKED'; end if;\r\n select * into o from orders where provider_order_id=p_provider_order for update;\r\n if not found then return false; end if;\r\n effective_state:=case\r\n  when o.status='reversed' or p_state='reversed' then 'reversed'\r\n  when o.status='refunded' or p_state='refunded' then 'refunded'\r\n  else 'review' end;\r\n update orders set status=effective_state where id=o.id;\r\n update licenses set revoked_at=coalesce(revoked_at,now()) where order_id=o.id;\r\n update activations set revoked_at=coalesce(revoked_at,now())\r\n  where license_id in(select id from licenses where order_id=o.id);\r\n return true;\r\nend $function$\n",
+        "security_definer": true,
+        "effective_execute": {
+          "anon": false,
+          "service_role": true,
+          "authenticated": false
+        }
+      }
+    },
+    {
+      "section": "project_context",
+      "object_name": "connection",
+      "details": {
+        "role": "postgres",
+        "database": "postgres",
+        "captured_at": "2026-12-20T13:24:30.588926+00:00",
+        "server_version": "17.12",
+        "migration_history_table": null
+      }
+    },
+    {
+      "section": "relation",
+      "object_name": "public.activations",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "kind": "r",
+        "owner": "postgres",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "effective_privileges": {
+          "anon": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          },
+          "service_role": {
+            "DELETE": true,
+            "INSERT": true,
+            "SELECT": true,
+            "UPDATE": true,
+            "TRIGGER": true,
+            "TRUNCATE": true,
+            "REFERENCES": true
+          },
+          "authenticated": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          }
+        }
+      }
+    },
+    {
+      "section": "relation",
+      "object_name": "public.feedback_submissions",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "kind": "r",
+        "owner": "postgres",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "effective_privileges": {
+          "anon": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          },
+          "service_role": {
+            "DELETE": true,
+            "INSERT": true,
+            "SELECT": true,
+            "UPDATE": true,
+            "TRIGGER": true,
+            "TRUNCATE": true,
+            "REFERENCES": true
+          },
+          "authenticated": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          }
+        }
+      }
+    },
+    {
+      "section": "relation",
+      "object_name": "public.licenses",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "kind": "r",
+        "owner": "postgres",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "effective_privileges": {
+          "anon": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          },
+          "service_role": {
+            "DELETE": true,
+            "INSERT": true,
+            "SELECT": true,
+            "UPDATE": true,
+            "TRIGGER": true,
+            "TRUNCATE": true,
+            "REFERENCES": true
+          },
+          "authenticated": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          }
+        }
+      }
+    },
+    {
+      "section": "relation",
+      "object_name": "public.orders",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "kind": "r",
+        "owner": "postgres",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "effective_privileges": {
+          "anon": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          },
+          "service_role": {
+            "DELETE": true,
+            "INSERT": true,
+            "SELECT": true,
+            "UPDATE": true,
+            "TRIGGER": true,
+            "TRUNCATE": true,
+            "REFERENCES": true
+          },
+          "authenticated": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          }
+        }
+      }
+    },
+    {
+      "section": "relation",
+      "object_name": "public.payment_events",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "kind": "r",
+        "owner": "postgres",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "effective_privileges": {
+          "anon": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          },
+          "service_role": {
+            "DELETE": true,
+            "INSERT": true,
+            "SELECT": true,
+            "UPDATE": true,
+            "TRIGGER": true,
+            "TRUNCATE": true,
+            "REFERENCES": true
+          },
+          "authenticated": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          }
+        }
+      }
+    },
+    {
+      "section": "relation",
+      "object_name": "public.paypal_transaction_aliases",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "kind": "r",
+        "owner": "postgres",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "effective_privileges": {
+          "anon": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          },
+          "service_role": {
+            "DELETE": true,
+            "INSERT": true,
+            "SELECT": true,
+            "UPDATE": true,
+            "TRIGGER": true,
+            "TRUNCATE": true,
+            "REFERENCES": true
+          },
+          "authenticated": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          }
+        }
+      }
+    },
+    {
+      "section": "relation",
+      "object_name": "public.purchase_sessions",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "kind": "r",
+        "owner": "postgres",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "effective_privileges": {
+          "anon": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          },
+          "service_role": {
+            "DELETE": true,
+            "INSERT": true,
+            "SELECT": true,
+            "UPDATE": true,
+            "TRIGGER": true,
+            "TRUNCATE": true,
+            "REFERENCES": true
+          },
+          "authenticated": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          }
+        }
+      }
+    },
+    {
+      "section": "relation",
+      "object_name": "public.rate_buckets",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "kind": "r",
+        "owner": "postgres",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "effective_privileges": {
+          "anon": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          },
+          "service_role": {
+            "DELETE": true,
+            "INSERT": true,
+            "SELECT": true,
+            "UPDATE": true,
+            "TRIGGER": true,
+            "TRUNCATE": true,
+            "REFERENCES": true
+          },
+          "authenticated": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          }
+        }
+      }
+    },
+    {
+      "section": "relation",
+      "object_name": "public.recovery_email_attempts",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "kind": "r",
+        "owner": "postgres",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "effective_privileges": {
+          "anon": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          },
+          "service_role": {
+            "DELETE": true,
+            "INSERT": true,
+            "SELECT": true,
+            "UPDATE": true,
+            "TRIGGER": true,
+            "TRUNCATE": true,
+            "REFERENCES": true
+          },
+          "authenticated": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          }
+        }
+      }
+    },
+    {
+      "section": "relation",
+      "object_name": "public.recovery_email_attempts_id_seq",
+      "details": {
+        "acl": [
+          "postgres=rwU/postgres",
+          "anon=rwU/postgres",
+          "authenticated=rwU/postgres",
+          "service_role=rwU/postgres"
+        ],
+        "kind": "S",
+        "owner": "postgres",
+        "rls_forced": false,
+        "rls_enabled": false,
+        "effective_privileges": {
+          "anon": {
+            "usage": true,
+            "select": true,
+            "update": true
+          },
+          "service_role": {
+            "usage": true,
+            "select": true,
+            "update": true
+          },
+          "authenticated": {
+            "usage": true,
+            "select": true,
+            "update": true
+          }
+        }
+      }
+    },
+    {
+      "section": "relation",
+      "object_name": "public.recovery_sessions",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "kind": "r",
+        "owner": "postgres",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "effective_privileges": {
+          "anon": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          },
+          "service_role": {
+            "DELETE": true,
+            "INSERT": true,
+            "SELECT": true,
+            "UPDATE": true,
+            "TRIGGER": true,
+            "TRUNCATE": true,
+            "REFERENCES": true
+          },
+          "authenticated": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          }
+        }
+      }
+    },
+    {
+      "section": "relation",
+      "object_name": "public.recovery_tokens",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "kind": "r",
+        "owner": "postgres",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "effective_privileges": {
+          "anon": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          },
+          "service_role": {
+            "DELETE": true,
+            "INSERT": true,
+            "SELECT": true,
+            "UPDATE": true,
+            "TRIGGER": true,
+            "TRUNCATE": true,
+            "REFERENCES": true
+          },
+          "authenticated": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          }
+        }
+      }
+    },
+    {
+      "section": "relation",
+      "object_name": "public.trial_payers",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "kind": "r",
+        "owner": "postgres",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "effective_privileges": {
+          "anon": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          },
+          "service_role": {
+            "DELETE": true,
+            "INSERT": true,
+            "SELECT": true,
+            "UPDATE": true,
+            "TRIGGER": true,
+            "TRUNCATE": true,
+            "REFERENCES": true
+          },
+          "authenticated": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          }
+        }
+      }
+    },
+    {
+      "section": "relation",
+      "object_name": "public.trial_purchase_emails",
+      "details": {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "kind": "r",
+        "owner": "postgres",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "effective_privileges": {
+          "anon": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          },
+          "service_role": {
+            "DELETE": true,
+            "INSERT": true,
+            "SELECT": true,
+            "UPDATE": true,
+            "TRIGGER": true,
+            "TRUNCATE": true,
+            "REFERENCES": true
+          },
+          "authenticated": {
+            "DELETE": false,
+            "INSERT": false,
+            "SELECT": false,
+            "UPDATE": false,
+            "TRIGGER": false,
+            "TRUNCATE": false,
+            "REFERENCES": false
+          }
+        }
+      }
+    },
+    {
+      "section": "schema",
+      "object_name": "public",
+      "details": {
+        "acl": [
+          "pg_database_owner=UC/pg_database_owner",
+          "=U/pg_database_owner",
+          "postgres=U/pg_database_owner",
+          "anon=U/pg_database_owner",
+          "authenticated=U/pg_database_owner",
+          "service_role=U/pg_database_owner"
+        ],
+        "owner": "pg_database_owner",
+        "effective_usage": {
+          "anon": true,
+          "service_role": true,
+          "authenticated": true
+        }
+      }
+    }
+  ],
+  "verified_row_counts": {
+    "live_orders": 2,
+    "licenses": 1,
+    "activations": 1,
+    "feedback_submissions": 0,
+    "purchase_sessions": 3
+  },
+  "notes": [
+    "Read-only catalog and aggregate counts. No business row values are included.",
+    "Data API dashboard settings and an external backup or restore point are not included."
+  ]
+}

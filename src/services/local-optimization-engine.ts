@@ -17,7 +17,9 @@ export class LocalOptimizationEngine implements OptimizationEngine {
       throw new OptimizationEngineError('invalid-input', 'A non-empty originalText is required.')
     }
 
-    const output = runLocalOptimization(request.originalText, request.style ?? DEFAULT_STYLE)
+    const requestedStyle = request.style ?? 'auto'
+    const localStyle = requestedStyle === 'auto' ? DEFAULT_STYLE : requestedStyle
+    const output = runLocalOptimization(request.originalText, localStyle)
 
     return {
       originalText: request.originalText,
@@ -27,7 +29,7 @@ export class LocalOptimizationEngine implements OptimizationEngine {
       engineId: this.id,
       metadata: {
         platform: request.platform,
-        style: request.style ?? DEFAULT_STYLE,
+        style: requestedStyle,
       },
     }
   }

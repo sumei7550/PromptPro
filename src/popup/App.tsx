@@ -7,8 +7,8 @@ import { SettingsPanel } from './components/SettingsPanel'
 import { OnboardingBanner } from './components/OnboardingBanner'
 import { PersonalAssets } from './components/PersonalAssets'
 import { allTemplates } from '@/shared/templates'
-import { initializeLocale, saveSettings, getRemainingUsage, getSettings } from '@/shared/storage'
-import { Locale, OptimizeStyle } from '@/shared/types'
+import { initializeLocale, saveSettings, getRemainingUsage } from '@/shared/storage'
+import { Locale } from '@/shared/types'
 import logoSvg from '@/assets/icons/icon.svg'
 import { trackExtensionEvent } from '@/shared/analytics'
 
@@ -24,11 +24,9 @@ export default function App() {
   const [remaining, setRemaining] = useState<number | null>(null)
   const [showAssets, setShowAssets] = useState(false)
   const [assetDraft, setAssetDraft] = useState('')
-  const [optimizeStyle, setOptimizeStyle] = useState<OptimizeStyle>('structured')
 
   useEffect(() => {
     initializeLocale().then(value => { setLocale(value); trackExtensionEvent('ext_popup_open', { locale: value }) })
-    getSettings().then(settings => setOptimizeStyle(settings.optimizeStyle))
     getRemainingUsage().then(setRemaining)
     chrome.storage.local.get(ONBOARDING_KEY).then(result => {
       if (!result[ONBOARDING_KEY]) setShowOnboarding(true)
@@ -148,14 +146,6 @@ export default function App() {
           >
             {locale === 'zh' ? '我的资产' : 'My assets'}
           </button>
-          <select
-            aria-label={locale === 'zh' ? '优化风格' : 'Optimization style'}
-            value={optimizeStyle}
-            onChange={event => { const next = event.target.value as OptimizeStyle; setOptimizeStyle(next); void saveSettings({ optimizeStyle: next }).then(() => trackExtensionEvent('ext_style_change', { from: optimizeStyle, to: next, source: 'popup' })).catch(() => undefined) }}
-            className="min-w-0 flex-[1.2] rounded-md bg-gray-100 px-2 py-1.5 text-[10px] text-gray-600"
-          >
-            {(['concise', 'professional', 'structured', 'deep-analysis', 'content-creation', 'code'] as OptimizeStyle[]).map(value => <option key={value} value={value}>{locale === 'zh' ? ({ concise: '简洁', professional: '专业', structured: '结构化', 'deep-analysis': '深度分析', 'content-creation': '内容创作', code: '适合代码' }[value]) : ({ concise: 'Concise', professional: 'Professional', structured: 'Structured', 'deep-analysis': 'Deep analysis', 'content-creation': 'Content creation', code: 'Code' }[value])}</option>)}
-          </select>
           <button
             onClick={handleLocaleToggle}
             className="h-8 w-10 shrink-0 rounded-md bg-gray-100 px-1 text-xs text-gray-600 hover:bg-gray-200"

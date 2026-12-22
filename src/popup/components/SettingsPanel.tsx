@@ -1,7 +1,4 @@
-import { Locale, OptimizeStyle } from '@/shared/types'
-import { getSettings, saveSettings } from '@/shared/storage'
-import { useEffect, useState } from 'react'
-import { trackExtensionEvent } from '@/shared/analytics'
+import { Locale } from '@/shared/types'
 
 interface Props {
   locale: Locale
@@ -10,13 +7,9 @@ interface Props {
 }
 
 export function SettingsPanel({ locale, onLocaleChange, onBack }: Props) {
-  const [style, setStyle] = useState<OptimizeStyle>('structured')
-  useEffect(() => { getSettings().then(settings => setStyle(settings.optimizeStyle)) }, [])
   const handleLocaleChange = (newLocale: Locale) => {
     onLocaleChange(newLocale)
   }
-
-  const styles: OptimizeStyle[] = ['concise', 'professional', 'structured', 'deep-analysis', 'content-creation', 'code']
 
   const handleKoFiSupport = () => {
     const confirmed = window.confirm(
@@ -69,13 +62,6 @@ export function SettingsPanel({ locale, onLocaleChange, onBack }: Props) {
               English
             </button>
           </div>
-        </div>
-
-        <div className="bg-white rounded-lg p-4 border border-gray-100">
-          <h3 className="text-sm font-medium text-gray-700 mb-2">{locale === 'zh' ? '优化风格' : 'Optimization style'}</h3>
-          <select value={style} onChange={event => { const next = event.target.value as OptimizeStyle; setStyle(next); void saveSettings({ optimizeStyle: next }).then(() => trackExtensionEvent('ext_style_change', { from: style, to: next, source: 'settings' })).catch(() => undefined) }} className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-700">
-            {styles.map(value => <option key={value} value={value}>{locale === 'zh' ? ({ concise: '简洁', professional: '专业', structured: '结构化', 'deep-analysis': '深度分析', 'content-creation': '内容创作', code: '适合代码' }[value]) : ({ concise: 'Concise', professional: 'Professional', structured: 'Structured', 'deep-analysis': 'Deep analysis', 'content-creation': 'Content creation', code: 'Code' }[value])}</option>)}
-          </select>
         </div>
 
         <div className="bg-white rounded-lg p-4 border border-gray-100">

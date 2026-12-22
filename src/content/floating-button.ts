@@ -58,6 +58,8 @@ const BUTTON_STYLES = `
   .pp-menu-item::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 1px); border: 7px solid transparent; border-top-color: #172033; opacity: 0; transform: translateX(-50%); }
   .pp-menu-item:hover::before, .pp-menu-item:focus-visible::before { opacity: 1; }
   .pp-menu-item:disabled { color: #94a3b8; cursor: not-allowed; }
+  .pp-menu-notice { position: absolute; right: 0; bottom: calc(100% + 9px); display: none; min-width: 190px; border-radius: 8px; background: #7c2d12; padding: 8px 10px; color: #fff; box-shadow: 0 6px 18px rgba(15, 23, 42, .2); font: 600 12px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; white-space: normal; }
+  .pp-menu-notice.visible { display: block; }
   .pp-menu-hint { display: none; }
   .pp-btn:hover:not(:disabled) {
     border-color: #cbd5e1;
@@ -98,7 +100,6 @@ const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const ICON_RETRY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8.1 8.1 0 1 0 2 5.3"/><path d="M20 4v7h-7"/></svg>'
 const ICON_GRIP = '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M76,92A16,16,0,1,1,60,76,16,16,0,0,1,76,92Zm52-16a16,16,0,1,0,16,16A16,16,0,0,0,128,76Zm68,32a16,16,0,1,0-16-16A16,16,0,0,0,196,108ZM60,148a16,16,0,1,0,16,16A16,16,0,0,0,60,148Zm68,0a16,16,0,1,0,16,16A16,16,0,0,0,128,148Zm68,0a16,16,0,1,0,16,16A16,16,0,0,0,196,148Z"/></svg>'
 const ICON_LIBRARY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="18" x="3" y="3" rx="1"/><path d="M7 3v18"/><path d="m20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z"/></svg>'
-const ICON_GRID = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>'
 
 export type ButtonState = 'idle' | 'ready' | 'loading' | 'success' | 'error'
 
@@ -162,11 +163,29 @@ export class FloatingButton {
     menuLibrary.className = 'pp-menu-item'
     menuLibrary.setAttribute('aria-label', 'Prompt Library')
     menuLibrary.innerHTML = ICON_LIBRARY
-    const menuGrid = document.createElement('button')
-    menuGrid.type = 'button'
-    menuGrid.className = 'pp-menu-item'
-    menuGrid.setAttribute('aria-label', 'Refine')
-    menuGrid.innerHTML = ICON_GRID
+    const menuNotice = document.createElement('div')
+    menuNotice.className = 'pp-menu-notice'
+    menuNotice.setAttribute('role', 'alert')
+    let menuNoticeTimer: number | null = null
+    menuLibrary.addEventListener('click', event => {
+      event.preventDefault()
+      event.stopPropagation()
+      menuLibrary.disabled = true
+      void chrome.runtime.sendMessage({ type: 'OPEN_PROMPT_LIBRARY' })
+        .then(response => {
+          if (!response?.success) throw new Error(response?.error ?? 'Prompt Library did not open')
+        })
+        .catch(() => {
+          menuNotice.textContent = t('toast.libraryOpenFailed')
+          menuNotice.classList.add('visible')
+          if (menuNoticeTimer !== null) window.clearTimeout(menuNoticeTimer)
+          menuNoticeTimer = window.setTimeout(() => {
+            menuNotice.classList.remove('visible')
+            menuNoticeTimer = null
+          }, 3200)
+        })
+        .finally(() => { menuLibrary.disabled = false })
+    })
     this.menuImprove = document.createElement('button')
     this.menuImprove.type = 'button'
     this.menuImprove.className = 'pp-menu-item'
@@ -177,14 +196,14 @@ export class FloatingButton {
     this.menuHint = document.createElement('div')
     this.menuHint.className = 'pp-menu-hint'
     this.menuImprove.style.display = 'none'
-    menu.append(menuLibrary, menuGrid, this.menuImprove, this.menuHint)
+    menu.append(menuLibrary, this.menuImprove, this.menuHint)
     const tooltip = document.createElement('div')
     tooltip.className = 'pp-tooltip'
     tooltip.textContent = t('improve.resetHint')
     this.improveTooltip = document.createElement('div')
     this.improveTooltip.className = 'pp-improve-tooltip'
 
-    container.append(this.button, this.dragHandle, menu, tooltip, this.improveTooltip)
+    container.append(this.button, this.dragHandle, menu, menuNotice, tooltip, this.improveTooltip)
     this.shadow.append(style, container)
     this.dragHandle.addEventListener('pointerdown', this.startDrag)
     this.dragHandle.addEventListener('dblclick', this.resetPosition)
@@ -334,6 +353,10 @@ export class FloatingButton {
 
   onClick(callback: (entry: 'floating_button' | 'menu') => void): void {
     this.onClickCallback = callback
+  }
+
+  trigger(): void {
+    this.onClickCallback?.('floating_button')
   }
 
   setState(state: ButtonState): void {

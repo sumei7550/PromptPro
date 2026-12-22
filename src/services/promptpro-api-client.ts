@@ -1,6 +1,6 @@
 import type { OptimizationApiResponse } from './ai-optimization-engine.ts'
+import { OPTIMIZE_API_ENDPOINT } from '../shared/constants.ts'
 
-const PROMPTPRO_OPTIMIZE_ENDPOINT = 'https://prompt-pro-psi.vercel.app/api/optimize'
 const API_TIMEOUT_MS = 16_000
 
 function logApiRequest(
@@ -49,7 +49,7 @@ export async function requestPromptProOptimization(
   let status: number | undefined
 
   try {
-    const response = await fetch(PROMPTPRO_OPTIMIZE_ENDPOINT, {
+    const response = await fetch(OPTIMIZE_API_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

@@ -1,8 +1,9 @@
-import type { Locale, OptimizeStyle, Platform } from '../shared/types.ts'
+import type { Locale, OptimizeStyle, Platform, PromptType } from '../shared/types.ts'
 
 export interface OptimizationRequest {
   originalText: string
   locale: Locale
+  promptType?: PromptType
   style?: OptimizeStyle
   platform: Platform
   context?: Readonly<Record<string, unknown>>

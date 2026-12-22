@@ -1,5 +1,6 @@
 node_modules/
 dist-new/
+dist-release/
 dist-dev/
 dist/
 dist-1.1.0/

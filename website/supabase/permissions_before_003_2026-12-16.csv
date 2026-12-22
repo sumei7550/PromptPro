@@ -1,0 +1,36 @@
+kind,object,acl,details
+function,"tab_copier.activate_purchase(uuid,text,uuid,text)","{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.claim_checkout_capture(uuid,text)","{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,tab_copier.claim_trial_purchase_email(uuid),{postgres=X/postgres},"definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.close_checkout_order(uuid,text,text,boolean)","{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,tab_copier.confirm_recovery(text),"{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.consume_rate(text,integer)","{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.exchange_checkout(text,text)","{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.issue_recovery(uuid,uuid,text,text)","{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.record_capture(uuid,text,text)",{postgres=X/postgres},"definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.record_capture(uuid,text,text,text)","{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.record_transaction_alias(text,uuid,text,text)","{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.redeem_recovery(uuid,text,uuid,text)","{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.refresh_activation(text,uuid)","{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.reserve_checkout_order(uuid,text,text,integer,text,u","{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.reserve_order(uuid,text,text,integer)",{postgres=X/postgres},"definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.reserve_order(uuid,text,text,integer,text)",{postgres=X/postgres},"definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.reserve_recovery_email(uuid,text,text)","{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.resume_checkout(uuid,text,text)","{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+function,"tab_copier.revoke_order(text,text)","{postgres=X/postgres,service_role=X/postgres}","definer=true;owner=postgres;config=search_path=tab_copier, pg_temp;old_path=false"
+schema,promptpro,"{postgres=UC/postgres,service_role=U/postgres}",usage_service=true;usage_anon=false;usage_auth=false
+schema,tab_copier,"{postgres=UC/postgres,service_role=U/postgres}",usage_service=true;usage_anon=false;usage_auth=false
+sequence,tab_copier.recovery_email_attempts_id_seq,"{postgres=rwU/postgres,anon=rwU/postgres,authenticated=rwU/postgres,service_role=rwU/postgres}",
+table,promptpro.feedback_submissions,"{postgres=arwdDxtm/postgres,service_role=a/postgres}",rls=true;service=INSERT
+table,tab_copier.activations,{postgres=arwdDxtm/postgres},rls=true;service=none
+table,tab_copier.licenses,"{postgres=arwdDxtm/postgres,service_role=r/postgres}",rls=true;service=SELECT
+table,tab_copier.orders,"{postgres=arwdDxtm/postgres,service_role=rw/postgres}","rls=true;service=SELECT,UPDATE"
+table,tab_copier.payment_events,"{postgres=arwdDxtm/postgres,service_role=arw/postgres}","rls=true;service=INSERT,SELECT,UPDATE"
+table,tab_copier.paypal_transaction_aliases,"{postgres=arwdDxtm/postgres,service_role=r/postgres}",rls=true;service=SELECT
+table,tab_copier.purchase_sessions,"{postgres=arwdDxtm/postgres,service_role=ar/postgres}","rls=true;service=INSERT,SELECT"
+table,tab_copier.rate_buckets,{postgres=arwdDxtm/postgres},rls=true;service=none
+table,tab_copier.recovery_email_attempts,{postgres=arwdDxtm/postgres},rls=true;service=none
+table,tab_copier.recovery_sessions,"{postgres=arwdDxtm/postgres,service_role=ar/postgres}","rls=true;service=INSERT,SELECT"
+table,tab_copier.recovery_tokens,{postgres=arwdDxtm/postgres},rls=true;service=none
+table,tab_copier.trial_payers,{postgres=arwdDxtm/postgres},rls=true;service=none
+table,tab_copier.trial_purchase_emails,{postgres=arwdDxtm/postgres},rls=true;service=none

@@ -28,12 +28,13 @@ function resetStorage(settings?: Record<string, unknown>) {
 
 test('new users start with five persistent AI improves and a rolling resetAt', async () => {
   resetStorage()
-  const before = Date.now()
+  const startedAt = Date.now()
   const initial = await getFreeUsageState()
-  const after = Date.now()
+  const finishedAt = Date.now()
   assert.equal(initial.used, 0)
   assert.equal(initial.remaining, 5)
-  assert.ok(initial.resetAt >= before + FREE_IMPROVE_WINDOW && initial.resetAt <= after + FREE_IMPROVE_WINDOW)
+  assert.ok(initial.resetAt >= startedAt + FREE_IMPROVE_WINDOW)
+  assert.ok(initial.resetAt <= finishedAt + FREE_IMPROVE_WINDOW)
   await consumeFreeAiImproves()
   assert.equal((await getFreeUsageState()).remaining, 4)
 })

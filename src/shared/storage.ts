@@ -1,4 +1,4 @@
-import type { Settings, Locale, PersonalTemplate, OptimizationHistoryEntry, OptimizeStyle } from './types.ts'
+import type { Settings, Locale, PersonalTemplate, OptimizationHistoryEntry, OptimizeStyle, PromptType } from './types.ts'
 import { DEFAULT_SETTINGS, FREE_IMPROVE_WINDOW, MAX_FREE_AI_IMPROVES, MAX_PERSONAL_TEMPLATES } from './constants.ts'
 
 export interface FreeUsageState {
@@ -29,21 +29,36 @@ export function formatFreeImproveResetDate(locale: Locale, resetAt: number): str
 }
 
 function normalizeOptimizeStyle(value: unknown): OptimizeStyle {
-  if (value === 'concise' || value === 'professional' || value === 'structured' || value === 'deep-analysis' || value === 'content-creation' || value === 'code') return value
+  if (value === 'auto' || value === 'concise' || value === 'professional' || value === 'structured' || value === 'deep-analysis' || value === 'content-creation' || value === 'code') return value
   if (value === 'detailed' || value === 'academic') return 'deep-analysis'
   if (value === 'casual') return 'content-creation'
   return DEFAULT_SETTINGS.optimizeStyle
 }
 
+function normalizePromptType(value: unknown): PromptType {
+  if (value === 'auto' || value === 'general' || value === 'image' || value === 'video' || value === 'vibe-coding' || value === 'research') return value
+  return DEFAULT_SETTINGS.promptType
+}
+
 export async function getSettings(): Promise<Settings> {
   const localResult = await chrome.storage.local.get('settings')
   if (localResult.settings) {
-    return { ...DEFAULT_SETTINGS, ...localResult.settings, optimizeStyle: normalizeOptimizeStyle(localResult.settings.optimizeStyle) }
+    return {
+      ...DEFAULT_SETTINGS,
+      ...localResult.settings,
+      promptType: normalizePromptType(localResult.settings.promptType),
+      optimizeStyle: normalizeOptimizeStyle(localResult.settings.optimizeStyle),
+    }
   }
 
   const syncResult = await chrome.storage.sync.get('settings')
   if (syncResult.settings) {
-    const migrated = { ...DEFAULT_SETTINGS, ...syncResult.settings, optimizeStyle: normalizeOptimizeStyle(syncResult.settings.optimizeStyle) }
+    const migrated = {
+      ...DEFAULT_SETTINGS,
+      ...syncResult.settings,
+      promptType: normalizePromptType(syncResult.settings.promptType),
+      optimizeStyle: normalizeOptimizeStyle(syncResult.settings.optimizeStyle),
+    }
     await chrome.storage.local.set({ settings: migrated })
     return migrated
   }
@@ -145,11 +160,26 @@ export async function recordTemplateUse(id: string): Promise<void> {
 
 export async function getOptimizationHistory(): Promise<OptimizationHistoryEntry[]> {
   const result = await chrome.storage.local.get('optimizationHistory')
-  return Array.isArray(result.optimizationHistory) ? result.optimizationHistory : []
+  return Array.isArray(result.optimizationHistory)
+    ? result.optimizationHistory.map((entry: OptimizationHistoryEntry) => ({ ...entry, isFavorite: entry.isFavorite === true }))
+    : []
+}
+
+export async function updateOptimizationHistoryEntry(id: string, changes: Partial<Pick<OptimizationHistoryEntry, 'isFavorite'>>): Promise<OptimizationHistoryEntry[]> {
+  const history = await getOptimizationHistory()
+  const next = history.map(entry => entry.id === id ? { ...entry, ...changes } : entry)
+  await chrome.storage.local.set({ optimizationHistory: next })
+  return next
+}
+
+export async function deleteOptimizationHistoryEntry(id: string): Promise<OptimizationHistoryEntry[]> {
+  const next = (await getOptimizationHistory()).filter(entry => entry.id !== id)
+  await chrome.storage.local.set({ optimizationHistory: next })
+  return next
 }
 
 export async function recordOptimization(entry: Omit<OptimizationHistoryEntry, 'id' | 'createdAt'>): Promise<void> {
   const history = await getOptimizationHistory()
-  const next: OptimizationHistoryEntry = { ...entry, id: crypto.randomUUID(), createdAt: Date.now() }
+  const next: OptimizationHistoryEntry = { ...entry, isFavorite: false, id: crypto.randomUUID(), createdAt: Date.now() }
   await chrome.storage.local.set({ optimizationHistory: [next, ...history].slice(0, 50) })
 }

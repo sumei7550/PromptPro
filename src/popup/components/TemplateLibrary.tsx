@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { PromptTemplate, Locale } from '@/shared/types'
 import { CATEGORIES } from '@/shared/constants'
-import { PromptVariableForm, getTemplateVariables } from './PromptVariableForm'
 import { trackExtensionEvent } from '@/shared/analytics'
 
 interface Props {
@@ -66,9 +65,7 @@ interface CardProps {
 
 function TemplateCard({ template, locale, showCategoryBadge, onCategoryClick }: CardProps) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'inserted' | 'fallback'>('idle')
-  const [formMode, setFormMode] = useState<'insert' | 'copy' | null>(null)
   const cat = CATEGORY_MAP[template.category]
-  const variables = getTemplateVariables(template)
 
   const copyText = async (text: string, action: 'copy' | 'copy_fallback' = 'copy') => {
     await navigator.clipboard.writeText(text)
@@ -105,23 +102,14 @@ function TemplateCard({ template, locale, showCategoryBadge, onCategoryClick }: 
   }
 
   const handleCopy = async () => {
-    if (variables.length > 0) {
-      setFormMode('copy')
-      return
-    }
     await copyText(template.prompt[locale])
   }
 
   const handleInsert = async () => {
-    if (variables.length > 0) {
-      setFormMode('insert')
-      return
-    }
     await handleInsertText(template.prompt[locale])
   }
 
   return (
-    <>
     <div className="bg-white rounded-lg border border-gray-100 p-3 hover:border-indigo-200 hover:shadow-sm transition-all">
       <div className="flex items-start justify-between gap-2 mb-1">
         <h3 className="text-sm font-medium text-gray-800 flex-1">
@@ -174,19 +162,5 @@ function TemplateCard({ template, locale, showCategoryBadge, onCategoryClick }: 
         </div>
       </div>
     </div>
-    {formMode && (
-      <PromptVariableForm
-        template={template}
-        locale={locale}
-        mode={formMode}
-        onCancel={() => setFormMode(null)}
-        onSubmit={async text => {
-          setFormMode(null)
-          if (formMode === 'copy') await copyText(text)
-          else await handleInsertText(text)
-        }}
-      />
-    )}
-    </>
   )
 }

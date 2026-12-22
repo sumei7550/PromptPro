@@ -31,7 +31,6 @@ export function getOptimizationMode(
 export function getVersionDescription(
   detectedType: string,
   locale: Locale,
-  style: OptimizeStyle = 'structured',
 ): string {
   const descriptions: Record<string, { zh: string; en: string }> = {
     general: { zh: '一个目标更清晰、要求更完整的通用任务。', en: 'A general task with clearer goals and requirements.' },
@@ -45,15 +44,7 @@ export function getVersionDescription(
   }
   const taskDescription = descriptions[detectedType.trim().toLowerCase()]?.[locale === 'zh' ? 'zh' : 'en']
     ?? (locale === 'zh' ? '一个目标和输出要求更清晰的任务。' : 'A task with clearer goals and output requirements.')
-  const styleDescriptions: Record<OptimizeStyle, { zh: string; en: string }> = {
-    concise: { zh: '采用更简洁、重点更集中的表达。', en: 'It uses a concise style focused on the essentials.' },
-    professional: { zh: '采用更专业、正式的表达。', en: 'It uses a professional and polished style.' },
-    structured: { zh: '采用清晰分层、便于执行的表达。', en: 'It uses a clear, structured style that is easy to follow.' },
-    'deep-analysis': { zh: '采用更深入、强调分析过程的表达。', en: 'It uses a deeper style that emphasizes analysis.' },
-    'content-creation': { zh: '采用更适合内容创作的表达。', en: 'It uses a style tailored to content creation.' },
-    code: { zh: '采用更适合编程任务的精确表达。', en: 'It uses a precise style tailored to coding tasks.' },
-  }
-  return `${styleDescriptions[style][locale === 'zh' ? 'zh' : 'en']} ${taskDescription}`
+  return taskDescription
 }
 
 const RESULT_STYLES = `
@@ -196,44 +187,6 @@ const RESULT_STYLES = `
   summary::before { content: '›'; display: inline-block; margin-right: 6px; color: #98a2b3; font-size: 16px; line-height: 10px; transform: translateY(1px); transition: transform .12s ease; }
   details[open] summary::before { transform: rotate(90deg) translateX(1px); }
   summary:hover { background: #f8fafc; color: #344054; }
-  .style-control { display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto; min-width: 0; }
-  .style-control label { color: #667085; font-size: 13px; font-weight: 650; letter-spacing: .01em; }
-  .style-select-shell { position: relative; min-width: 176px; }
-  .style-select-shell::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    right: 12px;
-    width: 7px;
-    height: 7px;
-    border-right: 1.5px solid #64748b;
-    border-bottom: 1.5px solid #64748b;
-    pointer-events: none;
-    transform: translateY(-65%) rotate(45deg);
-    transition: transform .14s ease, border-color .14s ease;
-  }
-  .style-select-shell:focus-within::after { border-color: #4f46e5; transform: translateY(-25%) rotate(225deg); }
-  .style-select-shell:has(select:disabled)::after { border-color: #b8c0cc; }
-  select {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    min-height: 38px;
-    appearance: none;
-    -webkit-appearance: none;
-    border: 1px solid #d8dee8;
-    border-radius: 10px;
-    background: linear-gradient(180deg, #fff 0%, #fafbfc 100%);
-    color: #27364d;
-    padding: 0 35px 0 12px;
-    font: 500 14px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    cursor: pointer;
-    outline: none;
-    transition: border-color .14s ease, box-shadow .14s ease, background .14s ease;
-  }
-  select:hover { border-color: #aebbd0; background: #fff; }
-  select:focus-visible { border-color: #818cf8; box-shadow: 0 0 0 3px rgba(99, 102, 241, .16); }
-  select:disabled { color: #98a2b3; background: #f8fafc; cursor: wait; }
   .actions {
     display: flex;
     align-items: center;
@@ -263,8 +216,6 @@ const RESULT_STYLES = `
     .result-toolbar { padding: 8px 15px; }
     .body { min-height: 180px; max-height: none; padding: 4px 15px 16px; }
     .actions { padding: 12px 15px 15px; flex-wrap: wrap; }
-    .style-control { order: 0; width: 100%; justify-content: space-between; }
-    .style-select-shell { flex: 1 1 auto; min-width: 0; max-width: 240px; }
     .action-group { width: 100%; margin-left: 0; justify-content: flex-end; }
     .action-group .primary { width: auto; }
     .tertiary { margin-right: auto; }
@@ -279,9 +230,8 @@ export function previewOptimization(
   locale: Locale,
   remainingUsage: number,
   resetAt: number,
-  initialStyle: OptimizeStyle,
-  regenerate: (style: OptimizeStyle) => Promise<OptimizationResult>,
-  onAiSuccess: (result: OptimizationResult) => Promise<void>,
+  regenerate: () => Promise<OptimizationResult>,
+  onAiSuccess: (result: OptimizationResult) => Promise<number>,
   replace: (text: string) => Promise<InputReplaceResult>,
   mount?: PromptPanelMount | null,
   platform?: string,
@@ -289,9 +239,7 @@ export function previewOptimization(
   const tx = (key: string) => translate(locale, key)
 
   return new Promise(resolve => {
-    let currentStyle = initialStyle
-    let appliedStyle = initialStyle
-    let styleDirty = false
+    const currentStyle = 'auto' as const
     let state: ImproveFlowState = reduceImproveFlow(
       { ...EMPTY_IMPROVE_FLOW },
       { type: 'IMPROVE_SUCCESS', result: initialResult },
@@ -358,6 +306,11 @@ export function previewOptimization(
     usageBadge.dataset.tooltip = resetDate
     usageBadge.setAttribute('tabindex', '0')
     usageBadge.setAttribute('aria-label', `${remainingUsage} ${tx('improve.remainingLabel')}. ${resetDate}`)
+    const updateRemainingUsage = (remaining: number): void => {
+      usageNumber.textContent = String(remaining)
+      usageBadge.classList.toggle('exhausted', remaining === 0)
+      usageBadge.setAttribute('aria-label', `${remaining} ${tx('improve.remainingLabel')}. ${resetDate}`)
+    }
     const maximize = document.createElement('button')
     maximize.type = 'button'
     maximize.className = 'maximize'
@@ -443,7 +396,7 @@ export function previewOptimization(
     body.appendChild(quotaUpgradeState)
     let selectedVersion = 'version-1'
     const versions: Array<{ id: string; label: string; description: string; text: string; original: boolean }> = [
-      { id: 'version-1', label: `${tx('improve.version')} 1`, description: getVersionDescription(initialResult.detectedType, locale, initialStyle), text: initialResult.improvedText, original: false },
+      { id: 'version-1', label: `${tx('improve.version')} 1`, description: initialResult.improvedText, text: initialResult.improvedText, original: false },
       { id: 'original', label: tx('improve.original'), description: originalText, text: originalText, original: true },
     ]
 
@@ -505,26 +458,6 @@ export function previewOptimization(
     renderVersionOptions()
     renderVersion()
 
-    const styleControl = document.createElement('div')
-    styleControl.className = 'style-control'
-    const styleLabel = document.createElement('label')
-    styleLabel.htmlFor = 'pp-style-select'
-    styleLabel.textContent = tx('improve.style')
-    const styleSelect = document.createElement('select')
-    styleSelect.id = 'pp-style-select'
-    const styleKeys: OptimizeStyle[] = ['concise', 'professional', 'structured', 'deep-analysis', 'content-creation', 'code']
-    styleKeys.forEach(styleKey => {
-      const option = document.createElement('option')
-      option.value = styleKey
-      option.textContent = tx(`style.${styleKey}`)
-      option.selected = styleKey === currentStyle
-      styleSelect.appendChild(option)
-    })
-    const styleSelectShell = document.createElement('div')
-    styleSelectShell.className = 'style-select-shell'
-    styleSelectShell.appendChild(styleSelect)
-    styleControl.append(styleLabel, styleSelectShell)
-
     const actions = document.createElement('footer')
     actions.className = 'actions'
     const keepOriginal = document.createElement('button')
@@ -540,7 +473,7 @@ export function previewOptimization(
     const actionGroup = document.createElement('div')
     actionGroup.className = 'action-group'
     actionGroup.append(keepOriginal, retry, useImproved)
-    actions.append(styleControl, actionGroup)
+    actions.append(actionGroup)
 
     const errorMessage = (kind: ImproveErrorKind): string => {
       const keys: Record<ImproveErrorKind, string> = {
@@ -592,15 +525,11 @@ export function previewOptimization(
       panel.setAttribute('aria-busy', String(busy))
       retry.disabled = busy
       useImproved.disabled = busy
-      styleSelect.disabled = busy
       close.disabled = busy
       maximize.disabled = busy
       dragHandle.disabled = busy || maximized
       keepOriginal.disabled = busy
-      const selectedStyleLabel = styleSelect.options[styleSelect.selectedIndex]?.textContent ?? currentStyle
-      retry.textContent = state.busyAction === 'retry'
-        ? tx('improve.retrying')
-        : styleDirty ? `${tx('improve.retryWith')} ${selectedStyleLabel}` : tx('improve.retry')
+      retry.textContent = state.busyAction === 'retry' ? tx('improve.retrying') : tx('improve.retry')
       useImproved.textContent = state.busyAction === 'replace' ? tx('improve.using') : tx('improve.apply')
     }
 
@@ -731,26 +660,24 @@ export function previewOptimization(
     shadow.addEventListener('click', handleVersionShadowClick, true)
     retry.addEventListener('click', async () => {
       if (state.busyAction || !state.result) return
-      currentStyle = styleSelect.value as OptimizeStyle
       state = reduceImproveFlow(state, { type: 'RETRY_START' })
       render()
       try {
-        const nextResult = await regenerate(currentStyle)
+        const nextResult = await regenerate()
         if (settled) return
-        await onAiSuccess(nextResult)
+        const remainingAfterRetry = await onAiSuccess(nextResult)
+        updateRemainingUsage(remainingAfterRetry)
         if (platform) trackExtensionEvent('ext_improve_retry', { platform, style: currentStyle, result: 'success' })
         const nextVersionNumber = versions.filter(version => !version.original).length + 1
         versions.unshift({
           id: `version-${nextVersionNumber}`,
           label: `${tx('improve.version')} ${nextVersionNumber}`,
-          description: getVersionDescription(nextResult.detectedType, locale, currentStyle),
+          description: nextResult.improvedText,
           text: nextResult.improvedText,
           original: false,
         })
         selectedVersion = `version-${nextVersionNumber}`
         state = reduceImproveFlow(state, { type: 'RETRY_SUCCESS', result: nextResult })
-        appliedStyle = currentStyle
-        styleDirty = false
       } catch (retryError) {
         if (settled) return
         const errorKind = classifyOptimizationError(retryError)
@@ -759,10 +686,6 @@ export function previewOptimization(
         else state = reduceImproveFlow(state, { type: 'RETRY_FAILURE', error: errorKind })
       }
       if (state.phase !== 'quota-exhausted') render()
-    })
-    styleSelect.addEventListener('change', () => {
-      styleDirty = styleSelect.value !== appliedStyle
-      render()
     })
     useImproved.addEventListener('click', async () => {
       if (state.busyAction || !state.result) return

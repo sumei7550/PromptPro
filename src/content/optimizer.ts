@@ -576,6 +576,7 @@ export function smartOptimize(userInput: string, mode: string = 'smart', style: 
 
 function applyStyle(prompt: string, style: OptimizeStyle, lang: OptimizationLanguage): string {
   const guidance: Record<OptimizeStyle, { zh: string; en: string }> = {
+    auto: { zh: '请根据任务类型选择最合适的表达方式，保持清晰、自然且不过度扩写。', en: 'Choose the most suitable approach for the task. Keep the prompt clear, natural, and no longer than necessary.' },
     concise: { zh: '请保持简洁，优先给出结论和必要步骤，避免冗余。', en: 'Keep the response concise. Prioritize the conclusion and necessary steps; avoid redundancy.' },
     professional: { zh: '请使用专业、准确、克制的表达，明确说明假设和限制。', en: 'Use precise, professional, and measured language. State assumptions and limitations clearly.' },
     structured: { zh: '请使用清晰的层级、编号或列表组织输出。', en: 'Organize the output with clear hierarchy, numbering, or bullet points.' },

@@ -59,7 +59,8 @@ function mapRequest(request: Readonly<OptimizationRequest>): Readonly<Record<str
   return {
     originalText: request.originalText,
     locale: request.locale,
-    style: request.style ?? 'structured',
+    promptType: request.promptType ?? 'auto',
+    style: 'auto',
     platform: request.platform,
   }
 }
@@ -107,7 +108,8 @@ function mapResponse(
     metadata: {
       ...(metadata ?? {}),
       platform: request.platform,
-      style: request.style ?? 'structured',
+      promptType: request.promptType ?? 'auto',
+      style: 'auto',
     },
   }
 }

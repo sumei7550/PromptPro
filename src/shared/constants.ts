@@ -1,3 +1,5 @@
+import { PRODUCTION_WEBSITE_ORIGIN, SANDBOX_EXTENSION_MODE, SANDBOX_WEBSITE_ORIGIN } from './website-origins.ts'
+
 export const CATEGORIES = [
   { id: 'writing', icon: '✍️', label: { zh: '写作', en: 'Writing' } },
   { id: 'workplace', icon: '💼', label: { zh: '职场', en: 'Workplace' } },
@@ -11,7 +13,8 @@ export const CATEGORIES = [
 
 export const DEFAULT_SETTINGS = {
   locale: 'en' as const,
-  optimizeStyle: 'structured' as const,
+  promptType: 'auto' as const,
+  optimizeStyle: 'auto' as const,
   freeAiImproveUsed: 0,
   dailyUsage: 0,
   lastResetDate: new Date().toISOString().split('T')[0],
@@ -19,5 +22,13 @@ export const DEFAULT_SETTINGS = {
 
 export const MAX_FREE_AI_IMPROVES = 5
 export const FREE_IMPROVE_WINDOW = 7 * 24 * 60 * 60 * 1000
-export const PRICING_URL = 'https://prompt-pro-psi.vercel.app/pricing'
+const WEBSITE_ORIGIN = import.meta.env?.MODE === SANDBOX_EXTENSION_MODE
+  ? SANDBOX_WEBSITE_ORIGIN
+  : PRODUCTION_WEBSITE_ORIGIN
+
+export const PRICING_URL = `${WEBSITE_ORIGIN}/pricing`
+export const HELP_URL = `${WEBSITE_ORIGIN}/help`
+export const FEEDBACK_API_ENDPOINT = `${WEBSITE_ORIGIN}/api/feedback`
+export const OPTIMIZE_API_ENDPOINT = `${WEBSITE_ORIGIN}/api/optimize`
+export const ANALYTICS_API_ENDPOINT = `${WEBSITE_ORIGIN}/api/events`
 export const MAX_PERSONAL_TEMPLATES = 10

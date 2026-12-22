@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build && node scripts/scan-extension-secrets.mjs",
-    "build:dev": "tsc && vite build --mode extension-dev",
+    "build:dev": "tsc && vite build --mode extension-dev && node scripts/mark-sandbox-build.mjs && node scripts/scan-extension-secrets.mjs dist-dev",
     "preview": "vite preview",
     "test:p0": "node --experimental-strip-types --test tests/*.test.ts",
     "benchmark:p0-03": "node --experimental-strip-types scripts/run-p0-03-benchmark.mjs",
+    "benchmark:prompt-type": "node --experimental-strip-types scripts/run-prompt-type-benchmark.mjs",
     "benchmark:structured": "node --experimental-strip-types scripts/run-structured-benchmark.mjs"
   },
   "dependencies": {

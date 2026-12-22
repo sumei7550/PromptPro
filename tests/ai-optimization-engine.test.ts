@@ -19,13 +19,13 @@ import {
   optimizeWithDeepSeek,
 } from '../website/src/lib/ai-optimization.ts'
 
-test('defines structured as adaptive minimal sufficient enhancement', () => {
-  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /minimum sufficient structure and execution clarity/i)
-  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /does not mean more verbose or expanded into a complete specification/i)
-  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /simple task, normally use one or two natural paragraphs/i)
-  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /medium task, use only a few bullets or steps/i)
-  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /Reserve explicit sections.+for genuinely complex tasks/i)
-  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /ask no more than three high-impact clarification questions/i)
+test('adapts prompt structure to the task instead of applying a fixed style', () => {
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /Scale the rewrite to the task/i)
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /Keep simple requests concise/i)
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /add structure only when it materially improves execution/i)
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /Adapt output organization to complexity/i)
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /Do not invent user-specific details/i)
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /Ask no more than three concise, high-impact clarification questions/i)
   assert.match(OPTIMIZATION_SYSTEM_PROMPT, /Act only as a prompt enhancer/i)
   assert.match(OPTIMIZATION_SYSTEM_PROMPT, /do not pre-answer the task/i)
   assert.match(OPTIMIZATION_SYSTEM_PROMPT, /Keep the improved prompt in the original input language/i)
@@ -34,6 +34,7 @@ test('defines structured as adaptive minimal sufficient enhancement', () => {
 const baseRequest: OptimizationRequest = {
   originalText: 'Write a product launch email',
   locale: 'en',
+  promptType: 'general',
   platform: 'chatgpt',
   style: 'professional',
   context: { fullConversation: 'must not leave the extension' },
@@ -63,7 +64,8 @@ test('maps only the minimum OptimizationRequest fields to the PromptPro API', as
   assert.deepEqual(captured, {
     originalText: baseRequest.originalText,
     locale: 'en',
-    style: 'professional',
+    promptType: 'general',
+    style: 'auto',
     platform: 'chatgpt',
   })
   assert.equal('context' in (captured ?? {}), false)
@@ -84,7 +86,8 @@ test('maps structured API output to the OptimizationResult contract', async () =
       requestId: 'request-1',
       model: 'deepseek-v4-flash',
       platform: 'chatgpt',
-      style: 'professional',
+      promptType: 'general',
+      style: 'auto',
     },
   })
 })
@@ -169,6 +172,7 @@ test('maps PromptPro input to DeepSeek Chat Completions JSON Output', () => {
     ignored: 'not mapped',
   })
   assert.equal(parsedInput.originalText, 'Debug this TypeScript function')
+  assert.equal(parsedInput.promptType, 'auto')
 
   const providerRequest = buildDeepSeekRequest(parsedInput, 'deepseek-v4-flash')
   assert.equal(providerRequest.model, 'deepseek-v4-flash')
@@ -184,10 +188,11 @@ test('maps PromptPro input to DeepSeek Chat Completions JSON Output', () => {
   assert.equal(messages[1]?.role, 'user')
   assert.deepEqual(JSON.parse(String(messages[1]?.content)), {
     originalText: 'Debug this TypeScript function',
-    requestedStyle: 'code',
+    requestedPromptType: 'auto',
     targetPlatform: 'chatgpt',
     uiLocale: 'en',
   })
+  assert.doesNotMatch(String(messages[0]?.content), /requestedStyle/i)
 
   const result = parseDeepSeekResponse({
     choices: [{
@@ -203,6 +208,52 @@ test('maps PromptPro input to DeepSeek Chat Completions JSON Output', () => {
   })
   assert.equal(result.detectedType, 'coding')
   assert.match(result.improvedText, /root cause/)
+})
+
+test('all Prompt Types reach DeepSeek without any requested Style preference', () => {
+  const promptTypes = ['auto', 'general', 'image', 'video', 'vibe-coding', 'research'] as const
+  for (const promptType of promptTypes) {
+    const input = parseOptimizeInput({
+      originalText: "Keep the user's goal unchanged",
+      promptType,
+      locale: 'en',
+      style: 'structured',
+      platform: 'chatgpt',
+    })
+    const messages = buildDeepSeekRequest(input, 'deepseek-v4-flash').messages as Array<Record<string, unknown>>
+    assert.deepEqual(JSON.parse(String(messages[1]?.content)), {
+      originalText: 'Keep the user\'s goal unchanged',
+      requestedPromptType: promptType,
+      targetPlatform: 'chatgpt',
+      uiLocale: 'en',
+    })
+  }
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /Adapt the optimization approach to the requestedPromptType and original prompt/i)
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /respect that domain and never replace it with another type/i)
+  assert.doesNotMatch(OPTIMIZATION_SYSTEM_PROMPT, /requestedStyle/i)
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /Keep simple requests concise/i)
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /structure only when it materially improves execution/i)
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /For coding tasks/i)
+  assert.match(OPTIMIZATION_SYSTEM_PROMPT, /For research and analysis/i)
+})
+
+test('server defaults missing Prompt Type and Style to Auto and rejects unsupported Prompt Types', () => {
+  const input = parseOptimizeInput({ originalText: 'Write a story', locale: 'en', platform: 'chatgpt' })
+  assert.equal(input.promptType, 'auto')
+  assert.equal(input.style, 'auto')
+  const legacyStyleInput = parseOptimizeInput({ originalText: 'Write a story', promptType: 'general', locale: 'en', style: 'structured', platform: 'chatgpt' })
+  assert.equal(legacyStyleInput.style, 'structured')
+  const legacyStyleMessages = buildDeepSeekRequest(legacyStyleInput, 'deepseek-v4-flash').messages as Array<Record<string, unknown>>
+  assert.deepEqual(JSON.parse(String(legacyStyleMessages[1]?.content)), {
+    originalText: 'Write a story',
+    requestedPromptType: 'general',
+    targetPlatform: 'chatgpt',
+    uiLocale: 'en',
+  })
+  assert.throws(
+    () => parseOptimizeInput({ originalText: 'Write a story', promptType: 'writing', locale: 'en', platform: 'chatgpt' }),
+    (error: unknown) => error instanceof ServerOptimizationError && error.code === 'invalid-input',
+  )
 })
 
 test('server rejects invalid input, empty content, and malformed provider JSON', () => {

@@ -5,7 +5,7 @@ export const privacyContent: PrivacyContent = {
     eyebrow: "Privacy",
     title: "Privacy Policy",
     description: "A clear explanation of how PromptPro handles your data.",
-    updated: "Last updated: September 5, 2026",
+    updated: "Last updated: December 14, 2026",
   },
   sections: [
     {
@@ -23,13 +23,14 @@ export const privacyContent: PrivacyContent = {
         "Text that you explicitly select and choose to save through the PromptPro context-menu action.",
         "Custom templates that you create, import, edit, copy, or delete.",
         "Optimization history created after you accept an optimization result.",
-        "Extension settings and local usage state, such as language, optimization style, and the daily feature counter.",
+        "Extension settings and local usage state, such as language, Prompt Type, preserved legacy Style preferences, and the daily feature counter.",
+        "Feedback text that you voluntarily submit, together with the interface language, extension version, optional supported-platform category, and submission time.",
       ],
     },
     {
       title: "3. Prompt Processing",
       paragraphs: [
-        "When you request AI optimization, PromptPro sends the current prompt and the minimum optimization settings (language, style, and target platform) to the PromptPro API, which forwards the request to DeepSeek. The request excludes page DOM, cookies, conversation history, saved prompts, stored optimization history, and unrelated page content.",
+        "When you request AI optimization, PromptPro sends the current prompt and the minimum optimization settings (language, Prompt Type, a Style compatibility value that is always Auto, and target platform) to the PromptPro API, which forwards the request to DeepSeek. The request excludes page DOM, cookies, conversation history, saved prompts, stored optimization history, and unrelated page content.",
         "If the AI service has a network, timeout, malformed-response, or service failure, PromptPro may use its bundled local-rule fallback. Template search and template-variable replacement remain local in the extension.",
         "PromptPro writes text back to the relevant page input when you request an optimization or template insertion. It does not automatically submit an AI message on your behalf.",
       ],
@@ -59,6 +60,7 @@ export const privacyContent: PrivacyContent = {
       paragraphs: [
         "AI optimization sends only the current prompt and minimum request settings to the PromptPro API and DeepSeek. The server implementation does not intentionally persist prompt bodies in an application database or include them in application logs. DeepSeek processes requests under its own applicable terms and data practices.",
         "The extension does not send saved templates, stored history, settings collections, cookies, DOM, full conversations, or unrelated page content with an optimization request. A separate analytics request sends only controlled action categories through the PromptPro API to Mixpanel.",
+        "When you submit feedback, PromptPro sends the feedback text and minimum submission context (interface language, extension version, source, and optional supported-platform category) to the PromptPro API. The API stores this information in the PromptPro Supabase database so the developer can review and respond through product changes. Feedback submissions do not include your email address, account identity, page URL, prompt history, or unrelated browser content.",
         "PromptPro may open external pages when you choose to follow an available link, such as the developer's Ko-fi support page or GitHub repository. Those navigations are user-triggered, and PromptPro does not append your prompt, template, or history content to those links.",
       ],
     },
@@ -91,6 +93,7 @@ export const privacyContent: PrivacyContent = {
       paragraphs: [
         "You can delete individual custom templates from PromptPro. The current website and extension do not provide a dedicated “Clear all optimization history” button. The temporary selected-text draft is removed after the popup reads it.",
         "Chrome extension local data can also be removed through Chrome's extension data controls or by uninstalling the extension. Chrome removes the extension's `chrome.storage.local` data when the extension is removed. The current PromptPro API implementation does not create an application database record for an optimization request.",
+        "Feedback submissions are stored separately in the PromptPro database until they are no longer needed for review, support, or product improvement. Because feedback is submitted without an account or email address, PromptPro may not be able to identify a specific anonymous submission later unless you include enough information in the feedback itself.",
       ],
     },
     {
