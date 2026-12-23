@@ -11,6 +11,13 @@ type EventProperties = Record<string, string>;
 const token = process.env.NEXT_PUBLIC_MIXPANEL_TOKEN;
 let initialized = false;
 
+// Search crawlers do not need product analytics. More importantly, sending
+// them to Mixpanel makes Google's rendered-page test report Mixpanel's own
+// robots/CORS policy as a blocked resource, even though this site is crawlable.
+function isSearchCrawler(): boolean {
+  return /Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|Baiduspider|YandexBot|DuckDuckBot|Slurp/i.test(navigator.userAgent);
+}
+
 function getLocale(pathname: string): Locale {
   return pathname === "/zh-CN" || pathname.startsWith("/zh-CN/") ? "zh-CN" : "en";
 }
@@ -96,7 +103,7 @@ export function WebsiteAnalytics() {
   const pathname = usePathname() || "/";
 
   useEffect(() => {
-    if (!token || initialized) return;
+    if (!token || initialized || isSearchCrawler()) return;
     mixpanel.init(token, {
       autocapture: false,
       disable_persistence: true,

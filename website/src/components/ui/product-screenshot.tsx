@@ -12,7 +12,7 @@ type ProductScreenshotProps = {
 export function ProductScreenshot({ src, alt, aspectRatio = "16 / 10", variant = "default" }: ProductScreenshotProps) {
   return (
     <figure className={`${styles.screenshot} ${styles[`screenshot${capitalize(variant)}`]}`} style={{ aspectRatio }}>
-      <Image className={styles.screenshotImage} src={src} alt={alt} fill sizes="(max-width: 639px) 100vw, 1200px" />
+      <Image className={styles.screenshotImage} src={src} alt={alt} fill sizes="(max-width: 639px) 100vw, 1200px" unoptimized />
     </figure>
   );
 }

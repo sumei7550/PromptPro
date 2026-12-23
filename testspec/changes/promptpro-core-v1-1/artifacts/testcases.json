@@ -1,0 +1,767 @@
+{
+  "schema_version": 2,
+  "_context": {
+    "context_schema_version": 2,
+    "source_skill": "testspec-generate",
+    "canonical_source_policy": "prd-first",
+    "evidence_sources": [
+      {
+        "type": "prd",
+        "source_ref": "docs/PRD.md",
+        "authority": "canonical",
+        "scope": [
+          "product-behavior"
+        ]
+      },
+      {
+        "type": "prd",
+        "source_ref": "docs/P0-04_PRETTY_PROMPT_UI_FLOW.md",
+        "authority": "canonical",
+        "scope": [
+          "optimization-ui"
+        ]
+      },
+      {
+        "type": "prd",
+        "source_ref": "docs/P0-03_AI_OPTIMIZATION_ENGINE.md",
+        "authority": "canonical",
+        "scope": [
+          "optimization-contract"
+        ]
+      },
+      {
+        "type": "prd",
+        "source_ref": "public/privacy_zh.html",
+        "authority": "canonical",
+        "scope": [
+          "privacy"
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "id": "Q-001",
+        "kind": "decision",
+        "status": "open",
+        "question": "当前默认优化模式及回退口径是什么？",
+        "depends_on": [],
+        "blocks_stages": [],
+        "affects": [
+          "RISK-001"
+        ],
+        "source": "docs/PRD.md F1 vs docs/P0-03_AI_OPTIMIZATION_ENGINE.md",
+        "recommendation": {
+          "value": "以近期 AI 方案和隐私页为发布口径",
+          "status": "proposed"
+        },
+        "resolution": null
+      },
+      {
+        "id": "Q-002",
+        "kind": "decision",
+        "status": "open",
+        "question": "免费额度的次数、周期和扣减时点是什么？",
+        "depends_on": [],
+        "blocks_stages": [],
+        "affects": [
+          "RISK-002"
+        ],
+        "source": "docs/PRD.md F1 vs src/shared/constants.ts",
+        "recommendation": {
+          "value": "先确认当前发布规则",
+          "status": "proposed"
+        },
+        "resolution": null
+      },
+      {
+        "id": "Q-003",
+        "kind": "decision",
+        "status": "open",
+        "question": "发布版模板与平台清单是什么？",
+        "depends_on": [],
+        "blocks_stages": [],
+        "affects": [
+          "RISK-003"
+        ],
+        "source": "docs/PRD.md F2/F3 vs README.md",
+        "recommendation": {
+          "value": "冻结发布清单后全量覆盖",
+          "status": "proposed"
+        },
+        "resolution": null
+      },
+      {
+        "id": "Q-004",
+        "kind": "decision",
+        "status": "open",
+        "question": "AI 改写效果如何验收？",
+        "depends_on": [],
+        "blocks_stages": [],
+        "affects": [
+          "RISK-004"
+        ],
+        "source": "docs/PRD.md F1",
+        "recommendation": {
+          "value": "提供样本集、人工评分规则和阈值",
+          "status": "proposed"
+        },
+        "resolution": null
+      }
+    ],
+    "strategy_requirement": {
+      "status": "required",
+      "reasons": [
+        "cross-component",
+        "multiple-environments",
+        "multiple-oracles"
+      ]
+    },
+    "material_quality": "medium",
+    "source_revision": {
+      "version": 1,
+      "summary": "Core extension acceptance subset from PRD and later product design documents; disputed rules excluded",
+      "updated_by_skill": "testspec-new"
+    },
+    "stale_downstream_artifacts": [],
+    "coverage_estimate": "20/20 TP covered by 26 cases",
+    "iteration_count": 1,
+    "iteration_summary": "Added local custom-template persistence case after coverage review",
+    "origin": {
+      "kind": "testspec-native",
+      "source_change": "promptpro-core-v1-1"
+    },
+    "trust": {
+      "status": "provisional",
+      "basis": "prd-first"
+    },
+    "testlib_reference": {
+      "referenced_features": []
+    }
+  },
+  "testcases": [
+    {
+      "id": "PromptPro_202611050001",
+      "scenario_key": "TP_OPT_DRAFT_001|1",
+      "title": "优化流程_草稿优化_中文草稿生成建议",
+      "feature": "优化流程",
+      "name": "中文草稿生成建议",
+      "type": "冒烟",
+      "regression_tier": "Smoke",
+      "tp_refs": [
+        "TP_OPT_DRAFT_001"
+      ],
+      "preconditions": "1、已加载扩展且 ChatGPT 输入框就绪；测试优化服务返回中文改写文本。",
+      "steps": "1、输入中文草稿“帮我写一封请假邮件”，记录输入框文本。\n2、点击 Improve 并等待结果面板出现。",
+      "expected_result": "1、请求只因本次用户点击发起，面板同时呈现原文和非空改写文本。\n2、输入框仍为原草稿，站点未发送消息。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050002",
+      "scenario_key": "TP_OPT_DRAFT_001|2",
+      "title": "优化流程_草稿优化_英文草稿生成建议",
+      "feature": "优化流程",
+      "name": "英文草稿生成建议",
+      "type": "正向",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_OPT_DRAFT_001"
+      ],
+      "preconditions": "1、已加载扩展且支持站点输入框就绪；测试服务返回英文改写文本。",
+      "steps": "1、输入英文草稿“Write a leave request email”。\n2、点击 Improve 并查看结果面板及输入框。",
+      "expected_result": "1、面板呈现原英文草稿和非空英文改写文本。\n2、确认前输入框文本保持原样，站点未发送消息。",
+      "priority": "P2",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050003",
+      "scenario_key": "TP_OPT_DRAFT_002|3",
+      "title": "优化流程_草稿优化_空白文本不生成结果",
+      "feature": "优化流程",
+      "name": "空白文本不生成结果",
+      "type": "边界",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_OPT_DRAFT_002"
+      ],
+      "preconditions": "1、已加载扩展且测试服务可记录请求数；输入框就绪。",
+      "steps": "1、清空输入框，尝试点击 Improve。\n2、输入仅含空格和换行，再尝试点击 Improve。",
+      "expected_result": "1、两种输入均不产生优化结果面板。\n2、测试服务请求数不增加，输入框内容不被替换。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050004",
+      "scenario_key": "TP_OPT_RESULT_001|4",
+      "title": "优化流程_结果确认_使用改写文本",
+      "feature": "优化流程",
+      "name": "使用改写文本",
+      "type": "冒烟",
+      "regression_tier": "Smoke",
+      "tp_refs": [
+        "TP_OPT_RESULT_001"
+      ],
+      "preconditions": "1、非空草稿已生成结果面板，原输入仍在输入框中。",
+      "steps": "1、点击 Use Improved Prompt。\n2、查看输入框内容和站点发送状态。",
+      "expected_result": "1、输入框内容等于面板选中的改写文本，面板关闭。\n2、宿主输入状态同步且未触发站点发送。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050005",
+      "scenario_key": "TP_OPT_RESULT_001|5",
+      "title": "优化流程_结果确认_保留原文",
+      "feature": "优化流程",
+      "name": "保留原文",
+      "type": "正向",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_OPT_RESULT_001"
+      ],
+      "preconditions": "1、非空草稿已生成结果面板，原输入仍在输入框中。",
+      "steps": "1、点击 Keep Original 并查看输入框。\n2、再次生成结果后点击关闭按钮或按 Escape。",
+      "expected_result": "1、面板关闭，输入框始终保持原草稿。\n2、未触发站点发送，也没有替换动作。",
+      "priority": "P2",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050006",
+      "scenario_key": "TP_OPT_RESULT_002|6",
+      "title": "优化流程_结果确认_原输入已改变时拒绝覆盖",
+      "feature": "优化流程",
+      "name": "原输入已改变时拒绝覆盖",
+      "type": "异常",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_OPT_RESULT_002"
+      ],
+      "preconditions": "1、非空草稿已生成结果面板，输入框仍可编辑。",
+      "steps": "1、将原输入改为不同文本并保持结果面板打开。\n2、点击 Use Improved Prompt，查看输入框和面板。",
+      "expected_result": "1、改写结果不覆盖用户新输入。\n2、面板保留可恢复结果并给出输入已变化的反馈。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050007",
+      "scenario_key": "TP_OPT_RESULT_002|7",
+      "title": "优化流程_结果确认_输入框失效时拒绝覆盖",
+      "feature": "优化流程",
+      "name": "输入框失效时拒绝覆盖",
+      "type": "异常",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_OPT_RESULT_002"
+      ],
+      "preconditions": "1、非空草稿已生成结果面板，宿主页面支持切换会话。",
+      "steps": "1、切换会话或使原输入框卸载并重新挂载。\n2、点击 Use Improved Prompt，查看新输入框。",
+      "expected_result": "1、旧结果不覆盖新输入框。\n2、面板保留结果或可关闭，并给出输入不可用的反馈。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050008",
+      "scenario_key": "TP_OPT_RESULT_003|8",
+      "title": "优化流程_结果确认_重试失败保留上一版",
+      "feature": "优化流程",
+      "name": "重试失败保留上一版",
+      "type": "异常",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_OPT_RESULT_003"
+      ],
+      "preconditions": "1、首次优化成功并显示结果；下一次服务响应配置为不可回退错误。",
+      "steps": "1、点击 Retry 并等待错误反馈。\n2、选择旧成功版本，查看可使用状态。",
+      "expected_result": "1、重试错误可见且旧成功文本仍在结果面板。\n2、旧版本仍可选择使用，原输入未被失败结果替换。",
+      "priority": "P2",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050009",
+      "scenario_key": "TP_OPT_FALLBACK_001|9",
+      "title": "优化流程_故障回退_网络故障显示本地回退",
+      "feature": "优化流程",
+      "name": "网络故障显示本地回退",
+      "type": "异常",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_OPT_FALLBACK_001"
+      ],
+      "preconditions": "1、测试服务配置网络失败，本地规则引擎可用；输入框有非空草稿。",
+      "steps": "1、点击 Improve 并等待故障处理完成。\n2、查看结果面板中的模式说明和原输入。",
+      "expected_result": "1、出现非空本地规则结果并明确标识为回退。\n2、原输入在用户确认前不变，站点未发送消息。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050010",
+      "scenario_key": "TP_OPT_FALLBACK_001|10",
+      "title": "优化流程_故障回退_双重失败显示错误",
+      "feature": "优化流程",
+      "name": "双重失败显示错误",
+      "type": "异常",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_OPT_FALLBACK_001"
+      ],
+      "preconditions": "1、测试 AI 服务与本地规则引擎均配置失败；输入框有非空草稿。",
+      "steps": "1、点击 Improve 并等待故障处理完成。\n2、查看错误状态及原输入。",
+      "expected_result": "1、用户收到明确失败反馈，不展示伪造成功结果。\n2、原输入保持不变，站点未发送消息。",
+      "priority": "P2",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050011",
+      "scenario_key": "TP_TPL_SEARCH_001|11",
+      "title": "模板库_浏览搜索_分类与双语搜索",
+      "feature": "模板库",
+      "name": "分类与双语搜索",
+      "type": "冒烟",
+      "regression_tier": "Smoke",
+      "tp_refs": [
+        "TP_TPL_SEARCH_001"
+      ],
+      "preconditions": "1、Popup 已打开；内置模板数据可用。",
+      "steps": "1、依次选择八个分类，并搜索一个已知中文标题。\n2、切换英文，搜索一个已知英文描述或标签。",
+      "expected_result": "1、分类仅列出属于该类的模板，搜索结果包含对应已知模板。\n2、标题、描述和标签随语言切换为对应版本。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050012",
+      "scenario_key": "TP_TPL_SEARCH_002|12",
+      "title": "模板库_浏览搜索_无结果与清空搜索",
+      "feature": "模板库",
+      "name": "无结果与清空搜索",
+      "type": "边界",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_TPL_SEARCH_002"
+      ],
+      "preconditions": "1、Popup 已打开，当前分类包含至少一个模板。",
+      "steps": "1、输入一个不在模板数据中的唯一搜索词。\n2、清空搜索框并查看列表。",
+      "expected_result": "1、无匹配时出现当前语言的空态说明。\n2、清空后恢复当前分类模板列表。",
+      "priority": "P2",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050013",
+      "scenario_key": "TP_TPL_INSERT_001|13",
+      "title": "模板库_模板插入_支持站点插入与复制",
+      "feature": "模板库",
+      "name": "支持站点插入与复制",
+      "type": "冒烟",
+      "regression_tier": "Smoke",
+      "tp_refs": [
+        "TP_TPL_INSERT_001"
+      ],
+      "preconditions": "1、支持的 AI 页面为活动 tab 且输入框就绪；选定无变量模板。",
+      "steps": "1、点击 Insert 并查看当前输入框。\n2、点击 Copy 并读取剪贴板内容。",
+      "expected_result": "1、输入框包含该语言的模板正文且可以继续编辑。\n2、剪贴板等于模板正文，站点没有自动发送。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050014",
+      "scenario_key": "TP_TPL_INSERT_002|14",
+      "title": "模板库_模板插入_变量缺失阻止提交",
+      "feature": "模板库",
+      "name": "变量缺失阻止提交",
+      "type": "边界",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_TPL_INSERT_002"
+      ],
+      "preconditions": "1、Popup 中选中含必填变量的模板；活动 tab 为支持站点。",
+      "steps": "1、打开变量表单，留空或只填空格后点击生成并插入。\n2、查看表单错误和站点输入框。",
+      "expected_result": "1、表单提示必填信息缺失，保持可编辑。\n2、站点输入框未写入含未填变量的模板。",
+      "priority": "P2",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050015",
+      "scenario_key": "TP_TPL_INSERT_002|15",
+      "title": "模板库_模板插入_变量完整填充后插入",
+      "feature": "模板库",
+      "name": "变量完整填充后插入",
+      "type": "正向",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_TPL_INSERT_002"
+      ],
+      "preconditions": "1、Popup 中选中含必填变量的模板；活动 tab 为支持站点。",
+      "steps": "1、填写全部变量并查看生成预览。\n2、点击生成并插入，查看输入框内容。",
+      "expected_result": "1、预览中的占位符替换为输入值。\n2、站点输入框文本与预览一致，未自动发送。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050016",
+      "scenario_key": "TP_TPL_INSERT_003|16",
+      "title": "模板库_模板插入_非支持页复制降级",
+      "feature": "模板库",
+      "name": "非支持页复制降级",
+      "type": "正向",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_TPL_INSERT_003"
+      ],
+      "preconditions": "1、活动 tab 为普通 HTTPS 网页，剪贴板可读取；选定模板。",
+      "steps": "1、打开 Popup 并点击该模板的 Insert。\n2、查看普通网页与剪贴板。",
+      "expected_result": "1、普通网页内容未被扩展写入。\n2、剪贴板包含模板正文，Popup 给出可手动粘贴的反馈。",
+      "priority": "P2",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050017",
+      "scenario_key": "TP_TPL_LOCALE_001|17",
+      "title": "模板库_语言切换_手动语言偏好持久化",
+      "feature": "模板库",
+      "name": "手动语言偏好持久化",
+      "type": "冒烟",
+      "regression_tier": "Smoke",
+      "tp_refs": [
+        "TP_TPL_LOCALE_001"
+      ],
+      "preconditions": "1、Popup 已打开且可访问本地设置。",
+      "steps": "1、点击中英切换并检查界面与模板文案。\n2、关闭后重新打开 Popup，再查看语言与扩展本地化名称。",
+      "expected_result": "1、Popup 与模板内容使用手动选择的语言。\n2、重开后仍保持该选择，浏览器 locale 资源包含中英文名称和描述。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050018",
+      "scenario_key": "TP_AST_LOCAL_001|18",
+      "title": "个人资产_本地保存_使用结果后记录历史",
+      "feature": "个人资产",
+      "name": "使用结果后记录历史",
+      "type": "正向",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_AST_LOCAL_001"
+      ],
+      "preconditions": "1、测试 Profile 本地历史为空；已有非空优化预览。",
+      "steps": "1、点击 Use Improved Prompt。\n2、打开个人资产中的优化历史并检查本地存储。",
+      "expected_result": "1、历史含本次原文与采用的改写结果。\n2、该记录仅在本地存储可见，不随浏览操作远传。",
+      "priority": "P2",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050019",
+      "scenario_key": "TP_AST_LOCAL_001|19",
+      "title": "个人资产_本地保存_仅预览取消不记已应用历史",
+      "feature": "个人资产",
+      "name": "仅预览取消不记已应用历史",
+      "type": "负向",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_AST_LOCAL_001"
+      ],
+      "preconditions": "1、测试 Profile 本地历史为空；已有非空优化预览。",
+      "steps": "1、点击 Keep Original 或关闭结果面板。\n2、打开优化历史并检查本地存储。",
+      "expected_result": "1、不存在本次已应用的优化历史记录。\n2、原输入保持原样且没有站点发送。",
+      "priority": "P2",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050020",
+      "scenario_key": "TP_AST_LOCAL_002|20",
+      "title": "个人资产_本地保存_历史上限保留最新五十条",
+      "feature": "个人资产",
+      "name": "历史上限保留最新五十条",
+      "type": "边界",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_AST_LOCAL_002"
+      ],
+      "preconditions": "1、隔离测试存储可注入 51 条带递增时间戳的历史。",
+      "steps": "1、输入 51 条测试记录并触发历史保存逻辑。\n2、查看本地历史列表并核对首尾 ID。",
+      "expected_result": "1、历史条数等于 50。\n2、最旧一条被移除，最近 50 条顺序正确。",
+      "priority": "P2",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050021",
+      "scenario_key": "TP_SEC_SITES_001|21",
+      "title": "平台与隐私_站点边界_受支持与普通网页入口",
+      "feature": "平台与隐私",
+      "name": "受支持与普通网页入口",
+      "type": "正向",
+      "regression_tier": "Targeted",
+      "tp_refs": [
+        "TP_SEC_SITES_001"
+      ],
+      "preconditions": "1、已加载扩展，Chrome 可访问一个支持站点和普通 HTTPS 页面。",
+      "steps": "1、打开支持站点并查看输入区附近的 Improve 入口。\n2、打开普通 HTTPS 页面并查看页面内扩展元素。",
+      "expected_result": "1、支持站点有可用入口，普通页面无页面内 Improve 入口。\n2、两页面均不因加载扩展自动发送站点消息。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050022",
+      "scenario_key": "TP_SEC_DATA_001|22",
+      "title": "平台与隐私_数据边界_仅主动优化发送最小数据",
+      "feature": "平台与隐私",
+      "name": "仅主动优化发送最小数据",
+      "type": "其他",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_SEC_DATA_001"
+      ],
+      "preconditions": "1、测试 Profile 的模板、历史和页面 DOM 各放不同非敏感哨兵；可记录扩展请求。",
+      "steps": "1、浏览模板、搜索和切换设置，检查网络请求。\n2、输入当前草稿并主动点击 Improve，检查请求体。",
+      "expected_result": "1、本地浏览操作不发优化请求。\n2、优化请求仅含当前文本、语言、风格、目标平台，无其他哨兵。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050023",
+      "scenario_key": "TP_API_CONTRACT_001|23",
+      "title": "优化接口_请求契约_允许来源合法请求",
+      "feature": "优化接口",
+      "name": "允许来源合法请求",
+      "type": "冒烟",
+      "regression_tier": "Smoke",
+      "tp_refs": [
+        "TP_API_CONTRACT_001"
+      ],
+      "preconditions": "1、隔离 API 已配置允许的测试 Origin 和可控 Provider。",
+      "steps": "1、提交带允许 Origin 的有效中文请求。\n2、检查 HTTP 状态、CORS 与 JSON 响应。",
+      "expected_result": "1、响应允许该 Origin，返回成功状态。\n2、结果含非空改写文本及契约要求的语言、类型字段。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050024",
+      "scenario_key": "TP_API_CONTRACT_002|24",
+      "title": "优化接口_请求契约_空文本与长度边界",
+      "feature": "优化接口",
+      "name": "空文本与长度边界",
+      "type": "边界",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_API_CONTRACT_002"
+      ],
+      "preconditions": "1、隔离 API 已配置允许的测试 Origin 和可控 Provider。",
+      "steps": "1、分别提交空文本、12000 字符和 12001 字符。\n2、查看各请求状态与 Provider 调用记录。",
+      "expected_result": "1、空文本和 12001 字符被判为非法输入，不调用 Provider。\n2、12000 字符可进入有效处理路径。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050025",
+      "scenario_key": "TP_API_CONTRACT_003|25",
+      "title": "优化接口_请求契约_未知或缺失来源拒绝",
+      "feature": "优化接口",
+      "name": "未知或缺失来源拒绝",
+      "type": "负向",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_API_CONTRACT_003"
+      ],
+      "preconditions": "1、隔离 API 只允许一个测试 Origin。",
+      "steps": "1、使用未知 Origin 提交有效请求。\n2、不带 Origin 再提交一次，检查响应和 Provider 调用。",
+      "expected_result": "1、两次请求均被拒绝且不返回改写文本。\n2、Provider 未被调用，响应不授予未知来源 CORS 权限。",
+      "priority": "P1",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    },
+    {
+      "id": "PromptPro_202611050026",
+      "scenario_key": "TP_AST_LOCAL_003|26",
+      "title": "个人资产_本地保存_自定义模板重开后可见",
+      "feature": "个人资产",
+      "name": "自定义模板重开后可见",
+      "type": "正向",
+      "regression_tier": "Full",
+      "tp_refs": [
+        "TP_AST_LOCAL_003"
+      ],
+      "preconditions": "1、隔离测试 Profile 已加载扩展，个人模板列表为空。",
+      "steps": "1、打开个人资产，输入标题和正文并点击保存模板。\n2、关闭并重新打开 Popup，查看个人模板与网络请求。",
+      "expected_result": "1、新模板出现在个人模板列表且正文与保存前一致。\n2、重开后仍可见该模板，仅浏览和保存不发优化请求。",
+      "priority": "P2",
+      "origin": {
+        "kind": "testspec-native",
+        "source_change": "promptpro-core-v1-1"
+      },
+      "trust": {
+        "status": "provisional",
+        "basis": "prd-first"
+      }
+    }
+  ]
+}
