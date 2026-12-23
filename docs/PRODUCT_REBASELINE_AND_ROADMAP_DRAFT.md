@@ -1,6 +1,6 @@
 # PromptPro 改版需求与版本规划草案
 
-状态：讨论稿，基于 `sandbox` 分支 `893c7c5` 的源码与当前仓库文档整理。不是已批准的 PRD，也不代表线上已部署或真实 Chrome 已验收。
+状态：讨论稿，基于 `sandbox` 分支 `ddbe16c`（代码基线此前为 `893c7c5`）及当前仓库文档整理。不是已批准的 PRD，也不代表线上已部署或真实 Chrome 已验收。配套文档入口见 [docs/README.md](README.md)。
 
 日期：2026-12-23
 
@@ -163,4 +163,4 @@
 - 当前源码：`src/manifest.ts`、`src/popup/SidePanelApp.tsx`、`src/shared/storage.ts`、`src/shared/constants.ts`、`src/services/*`、`website/src/components/pricing/pricing-page.tsx`。
 - 现有方向材料：`docs/PRODUCT_ROADMAP.md`、`docs/REFACTOR_AUDIT.md`、`docs/P0-04_PRETTY_PROMPT_UI_FLOW.md`、`docs/PHASE2_ACCEPTANCE.md`、`docs/analytics/EVENT_INVENTORY.md`。
 - 以上“源码已实现”只描述本分支代码，不证明线上部署或手工验收通过。
-- 当前工作区原有改动未纳入本稿，也未修改原路线图或 PRD。
+- 本稿是规划草案；旧路线图和 PRD 保留为历史背景，并已在文档顶部注明过时范围。

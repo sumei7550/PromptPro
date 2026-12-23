@@ -1,21 +1,20 @@
 # PromptPro
 
-> AI prompt enhancement with a local-rule fallback
-> Prompt template library Chrome Extension
+> AI prompt enhancement and prompt library for Chrome
 
-A Chrome extension for Chinese and English AI users. It provides AI prompt enhancement and 66 categorized templates for ChatGPT, Claude, Gemini, DeepSeek, Doubao, Perplexity, Copilot, Grok, Google AI Studio, Cursor, v0, and Lovable. No PromptPro account is required.
+A Chrome extension and website for Chinese and English AI users. The extension provides a side panel for prompt improvement and a bilingual template library, with adapters for supported AI sites. The website provides product information and service APIs.
 
-Prompt enhancement uses the PromptPro API and DeepSeek. Only the current prompt and minimum optimization settings are sent; templates, stored history, cookies, DOM, and conversation history are excluded. A bundled local-rule engine remains as a controlled network/service fallback.
+Prompt enhancement can send the current prompt and minimum optimization settings to the PromptPro API. Templates, stored history, cookies, DOM, and conversation history are excluded from that request. See the privacy pages and `docs/` for the current data-flow details. PayPal checkout and paid entitlements are product proposals and are not implemented.
 
 ---
 
 ## 功能 / Features
 
-- **一键优化** — 浮动按钮读取输入框文本，自动改写为结构化提示词
+- **提示词优化** — 通过侧边栏发起优化并查看结果
 - **66 个模板** — 覆盖写作、职场、编程、翻译、营销、学术、分析、创意 8 大分类
 - **12 平台适配** — ChatGPT · Claude · Gemini · DeepSeek · 豆包 · Perplexity · Copilot · Grok · Google AI Studio · Cursor · v0 · Lovable
 - **中英双语** — UI 和模板内容均可切换
-- **隐私优先** — 数据 100% 存储在 `chrome.storage.local`
+- **本地优先** — 模板、设置等扩展数据保存在 `chrome.storage.local`；优化服务请求按隐私说明处理
 
 ---
 
@@ -33,7 +32,7 @@ Prompt enhancement uses the PromptPro API and DeepSeek. Only the current prompt 
 npm install
 ```
 
-### 本地测试构建
+### 本地开发构建
 
 ```bash
 npm run build:dev
@@ -61,10 +60,10 @@ npm run build
 
 ## 使用方式 / Usage
 
-1. 打开任意支持的 AI 平台
-2. **优化提示词：** 在输入框输入文本 → 点击右上角紫色浮动按钮 → 自动优化并填回
-3. **插入模板：** 点击浏览器工具栏 PromptPro 图标打开侧边栏 → 选择模板分类/搜索 → 点击“插入”
-4. **切换语言：** 在侧边栏设置中切换语言
+1. 打开支持的 AI 平台，再点击浏览器工具栏 PromptPro 图标打开侧边栏。
+2. **优化提示词：** 在侧边栏输入提示词，选择优化类型并发起优化；检查结果后复制或继续使用。
+3. **使用模板：** 在侧边栏选择模板分类或搜索，按界面提供的操作复制/插入模板。
+4. **切换语言：** 在侧边栏设置中切换语言。
 
 ---
 
@@ -85,52 +84,27 @@ npm run build
 
 本项目使用 Claude Code 进行 AI 辅助开发。所有通过 AI 修改代码的操作必须遵守：
 
-👉 **[Claude Code 工作规则](./.claude/instructions.md)**
-
-**使用要求：**
-- 在让 Claude 执行修改前，确保 `.claude/instructions.md` 文件存在
-- 在对话开头引用规则，或直接粘贴规则内容
+👉 **[仓库协作规则](./AGENTS.md)**
 
 ---
 
-## 项目结构 / Structure
+## 仓库结构 / Structure
 
-```
-promptpro/
-├── src/
-│   ├── manifest.ts              # MV3 manifest 定义
-│   ├── background/index.ts      # Service Worker
-│   ├── content/
-│   │   ├── index.ts             # Content Script 入口
-│   │   ├── platforms/           # 5 个平台适配器
-│   │   ├── platform-detector.ts
-│   │   ├── optimizer.ts         # 本地规则 fallback
-│   │   └── floating-button.ts   # Shadow DOM 浮动按钮
-│   ├── popup/
-│   │   ├── App.tsx              # Popup 主组件
-│   │   └── components/          # CategoryNav / SearchBar / TemplateLibrary / SettingsPanel
-│   └── shared/
-│       ├── types.ts             # 类型定义
-│       ├── constants.ts         # 分类、Meta Prompt
-│       ├── storage.ts           # chrome.storage 封装
-│       ├── i18n/                # 中英双语文案
-│       └── templates/           # 66 个模板数据
-├── public/_locales/             # 浏览器原生 i18n
-├── package.json
-├── vite.config.ts
-├── tsconfig.json
-├── tailwind.config.js
-└── postcss.config.js
-```
+- `src/` — Chrome extension source, including side panel, content scripts, adapters, storage and templates.
+- `website/` — Website and API source.
+- `public/` — Extension static resources and locale messages.
+- `docs/` — Product, architecture, release and historical documents; begin at [docs/README.md](docs/README.md).
+- `tests/` and `scripts/` — Node test assets, build checks and benchmarks.
 
 ---
 
 ## 文档 / Docs
-- [PRD.md](doc/PRD.md) — 产品需求文档
-- [ARCHITECTURE.md](doc/ARCHITECTURE.md) — 技术架构设计
-- [CHANGELOG.md](doc/CHANGELOG.md) — 变更日志
-- [CONVERSATION_LOG.md](doc/CONVERSATION_LOG.md) — 会话日志
-- [Claude Code 工作规则](.claude/instructions.md)
+
+- [文档导航](docs/README.md) — 区分现状、目标方案和历史记录
+- [改版与付费需求草案](docs/PRODUCT_REQUIREMENTS_REVAMP_PAID.md)
+- [开发方案草案](docs/DEVELOPMENT_PLAN_REVAMP_PAID.md)
+- [交互原型](docs/INTERACTION_PROTOTYPE_DESIGN.md)
+- [变更记录](docs/CHANGELOG.md)
 ---
 
 ## 更新日志 / Changelog

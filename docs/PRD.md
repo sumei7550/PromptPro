@@ -1,5 +1,7 @@
 # PromptPro — 产品需求文档 (PRD)
 
+> **历史版本：** v1.0.0（2026-05-19）。其中“完全本地、无后端、Popup 为主界面”等描述已不适用于当前产品。当前改版需求草案见 [PRODUCT_REQUIREMENTS_REVAMP_PAID.md](PRODUCT_REQUIREMENTS_REVAMP_PAID.md)，导航见 [README.md](README.md)。
+
 > 版本 v1.0.0 · 2026-05-19 · 中英双语 / Bilingual
 
 ---

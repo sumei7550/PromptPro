@@ -2,6 +2,8 @@
 
 状态：技术方案讨论稿。需求来源为 `docs/PRODUCT_REQUIREMENTS_REVAMP_PAID.md`；其中账号绑定、权益内容和用量策略未冻结，以下仅定义实施边界与决策点，不直接代表已经选定实现。
 
+补充材料：[系统数据流与信任边界](SYSTEM_DATA_FLOW_AND_TRUST_BOUNDARIES.md)、[支付运维手册](PAYMENTS_OPERATIONS_RUNBOOK.md)、[版本验收矩阵](RELEASE_ACCEPTANCE_MATRIX.md)。这些材料同样是待实现/待确认方案，不构成上线证据。
+
 ## 1. 当前技术基线
 
 - Chrome MV3 + Vite/CRXJS + React/TypeScript；当前 `sandbox` 使用 `sidePanel` 和 `SidePanelApp`。

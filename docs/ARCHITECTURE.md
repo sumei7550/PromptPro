@@ -1,5 +1,7 @@
 # PromptPro — 技术架构 / Architecture
 
+> **历史版本：** v1.0.0（2026-05-19）。本文基于旧 Popup 架构，未涵盖当前侧边栏、官网/API 及讨论中的 PayPal 支付。当前边界见 [系统数据流与信任边界](SYSTEM_DATA_FLOW_AND_TRUST_BOUNDARIES.md) 和 [改版开发方案](DEVELOPMENT_PLAN_REVAMP_PAID.md)。
+
 > v1.0.0 · 2026-05-19
 
 ---

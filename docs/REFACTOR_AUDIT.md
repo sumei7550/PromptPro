@@ -1,4 +1,6 @@
-# PromptPro 重构审计报告
+# PromptPro 重构审计报告（历史快照）
+
+> **状态：历史审计，不能代表当前代码。** 本审计形成于侧边栏、网站 API 等后续改动之前。当前源码事实请以当前分支为准，规划入口见 [文档导航](README.md) 和 [现状与路线规划草案](PRODUCT_REBASELINE_AND_ROADMAP_DRAFT.md)。
 
 审计范围：现有 Chrome 扩展源码、Manifest、共享存储、Popup、平台适配器、隐私与发布文档，以及 `docs/PromptPro_rebuild_plan.md`。
 

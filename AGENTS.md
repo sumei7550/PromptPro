@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-PromptPro 是一个基于 Vite、React、TypeScript 和 CRXJS 的 Chrome Manifest V3 扩展。它在支持的 AI 网站上提供本地提示词优化、双语提示词模板库和模板插入功能；设置、个人模板及优化历史使用 `chrome.storage.local` 保存。项目无后端和账号系统。
+PromptPro 由 Chrome Manifest V3 扩展和 Next.js 官网组成，使用 Vite、React、TypeScript 和 CRXJS 构建扩展。扩展提供侧边栏提示词优化和双语模板库；优化请求可调用 PromptPro API，模板、设置和部分历史数据保存在 `chrome.storage.local`。官网/API 已在线路中；账号、PayPal 结账和付费权益尚未实现。产品目标与当前实现须分别表述，不能把讨论稿当作已上线功能。
 
 ## 目录与文件归属
 
@@ -14,7 +14,8 @@ PromptPro 是一个基于 Vite、React、TypeScript 和 CRXJS 的 Chrome Manifes
   - `src/shared/`：共享类型、常量、`chrome.storage` 封装、i18n 和模板数据。
   - `src/assets/`：源图标资源。
 - `public/`：随扩展复制的静态源资源，包括 `_locales` 国际化消息和中英文隐私说明页面。
-- `doc/`：产品、架构、路线图、验收、会话和变更文档；功能或流程变化时仅在相关内容仍准确的情况下同步更新。
+- `website/`：官网和 API 源码；网站产品行为、支付和隐私变化需与扩展端核对。
+- `docs/`：产品、架构、路线图、验收、会话和变更文档；从 `docs/README.md` 查找当前有效文档。旧 PRD、审计和阶段记录可能是历史材料。
 - `package.json` / `package-lock.json`：依赖和脚本；使用 npm 并保持 lockfile 同步。
 - `vite.config.ts`、`tsconfig.json`、`tailwind.config.js`、`postcss.config.js`：构建和类型检查配置。
 - `dist-dev/`：唯一的本地测试扩展目录；Chrome 开发者模式只加载并复用这个目录，不要切换到其他构建目录。
@@ -22,6 +23,7 @@ PromptPro 是一个基于 Vite、React、TypeScript 和 CRXJS 的 Chrome Manifes
 - `dist/`、`dist-1.1.0/`、`dist-new/`：历史构建产物，不是源文件；不要直接修改或加载测试。旧文档中的 `dist-new/` 仅表示当时的历史产物，不是当前操作指引。
 - `node_modules/`：依赖安装生成目录，不是源文件；不要直接修改或提交。
 - `test-optimizer.js`：历史手工检查脚本，引用硬编码的旧构建文件名，不是已配置的自动化测试入口。
+- `tests/`：Node 原生测试资产；可运行 `npm run test:p0`。基准脚本见 `package.json`，须按各脚本目标单独执行。
 
 ## 安装、构建与运行
 
