@@ -4,6 +4,7 @@ import { deleteOptimizationHistoryEntry, getCustomTemplates, getOptimizationHist
 import { MAX_PERSONAL_TEMPLATES } from '@/shared/constants'
 import { trackExtensionEvent } from '@/shared/analytics'
 import { translate } from '@/shared/i18n'
+import { FileJson, FileText, Upload, X } from 'lucide-react'
 
 interface Props { locale: Locale; onBack: () => void; draft?: string; embedded?: boolean; view?: 'prompts' | 'history' }
 type Filter = 'all' | 'favorites' | 'recent'
@@ -13,6 +14,18 @@ const blank = (prompt = ''): PersonalTemplate => ({
   isFavorite: false, createdAt: Date.now(), updatedAt: Date.now(), useCount: 0, versions: [],
 })
 
+function summarizePromptTitle(prompt: string, locale: Locale): string {
+  const firstSentence = prompt.replace(/\s+/g, ' ').trim().match(/^.*?(?:[。！？!?]|\.(?=\s|$)|$)/)?.[0] ?? ''
+  const concise = firstSentence
+    .replace(/[。！？!?\.]+$/, '')
+    .replace(/^\s*(?:请(?:你)?(?:协助我|帮助我|帮我|为我)|(?:协助我|帮助我|帮我|为我)|please\s+(?:help\s+me\s+to|help\s+me|write|create|make|generate)\s+)/i, '')
+    .trim()
+  const fallback = locale === 'zh' ? '历史提示词' : 'Saved prompt'
+  if (!concise) return fallback
+  const limit = locale === 'zh' ? 28 : 48
+  return concise.length > limit ? `${concise.slice(0, limit).trimEnd()}…` : concise
+}
+
 export function PersonalAssets({ locale, onBack, draft = '', embedded = false, view = 'prompts' }: Props) {
   const zh = locale === 'zh'
   const [items, setItems] = useState<PersonalTemplate[]>([])
@@ -20,6 +33,7 @@ export function PersonalAssets({ locale, onBack, draft = '', embedded = false, v
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<PersonalTemplate | null>(null)
   const [history, setHistory] = useState<PersonalTemplate | null>(null)
+  const [viewing, setViewing] = useState<PersonalTemplate | null>(null)
   const [optimizationHistory, setOptimizationHistory] = useState<OptimizationHistoryEntry[]>([])
   const [showOptimizationHistory, setShowOptimizationHistory] = useState(false)
   const [showMore, setShowMore] = useState(false)
@@ -29,12 +43,67 @@ export function PersonalAssets({ locale, onBack, draft = '', embedded = false, v
   useEffect(() => { getCustomTemplates().then(setItems); getOptimizationHistory().then(setOptimizationHistory) }, [])
   useEffect(() => { if (draft && !editing) setEditing(blank(draft)) }, [draft])
 
-  const visible = useMemo(() => items
-    .filter(item => filter === 'favorites' ? item.isFavorite : filter === 'recent' ? !!item.lastUsedAt : true)
-    .filter(item => `${item.title} ${item.description} ${item.prompt} ${item.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase())), [items, filter, query])
+  const visible = useMemo(() => {
+    const now = Date.now()
+    const recentCutoff = now - 7 * 24 * 60 * 60 * 1000
+    const matching = items
+      .filter(item => filter === 'favorites'
+        ? item.isFavorite
+        : filter === 'recent'
+          ? typeof item.lastUsedAt === 'number'
+            && Number.isFinite(item.lastUsedAt)
+            && item.lastUsedAt >= recentCutoff
+            && item.lastUsedAt <= now
+          : true)
+      .filter(item => `${item.title} ${item.description} ${item.prompt} ${item.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase()))
+    return filter === 'recent'
+      ? matching.sort((left, right) => (right.lastUsedAt ?? 0) - (left.lastUsedAt ?? 0))
+      : matching
+  }, [items, filter, query])
+  const olderRecentCount = useMemo(() => {
+    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000
+    const now = Date.now()
+    return items.filter(item => typeof item.lastUsedAt === 'number'
+      && Number.isFinite(item.lastUsedAt)
+      && item.lastUsedAt < cutoff
+      && item.lastUsedAt <= now).length
+  }, [items])
 
   const flash = (text: string) => { setNotice(text); window.setTimeout(() => setNotice(''), 1800) }
-  const copy = async (item: PersonalTemplate) => { await navigator.clipboard.writeText(item.prompt); await recordTemplateUse(item.id); setItems(await getCustomTemplates()); trackExtensionEvent('ext_template_action', { action: 'copy', source: 'personal' }); flash(zh ? '已复制，可直接粘贴' : 'Copied to clipboard') }
+  const openPricing = (source: 'my_prompts_limit' | 'recent_history' = 'my_prompts_limit') => {
+    trackExtensionEvent('ext_pricing_click', { source })
+    void chrome.runtime.sendMessage({ type: 'OPEN_PRICING' })
+  }
+  const copy = async (item: PersonalTemplate, action: 'copy' | 'copy_fallback' = 'copy') => {
+    try {
+      await navigator.clipboard.writeText(item.prompt)
+      await recordTemplateUse(item.id)
+      setItems(await getCustomTemplates())
+      trackExtensionEvent('ext_template_action', { action, source: 'personal' })
+      flash(action === 'copy_fallback'
+        ? (zh ? '已复制，请打开 AI 页面后粘贴' : 'Copied. Open an AI page and paste it.')
+        : (zh ? '已复制，可直接粘贴' : 'Copied to clipboard'))
+    } catch {
+      flash(zh ? '复制失败，请检查浏览器权限' : 'Copy failed. Check browser permissions.')
+    }
+  }
+  const insert = async (item: PersonalTemplate) => {
+    const supportedUrls = ['chatgpt.com', 'claude.ai', 'gemini.google.com', 'chat.deepseek.com', 'www.doubao.com', 'perplexity.ai', 'copilot.microsoft.com', 'copilot.com', 'grok.com', 'x.com/i/grok', 'aistudio.google.com', 'cursor.com', 'v0.dev', 'lovable.dev']
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      if (!tab?.url || !supportedUrls.some(url => tab.url!.includes(url))) {
+        await copy(item, 'copy_fallback')
+        return
+      }
+      chrome.runtime.sendMessage({ type: 'INSERT_TEMPLATE', payload: { text: item.prompt } })
+      await recordTemplateUse(item.id)
+      setItems(await getCustomTemplates())
+      trackExtensionEvent('ext_template_action', { action: 'insert', source: 'personal' })
+      flash(zh ? '已插入输入框' : 'Inserted into the prompt box')
+    } catch {
+      await copy(item, 'copy_fallback')
+    }
+  }
   const toggleFavorite = async (item: PersonalTemplate) => { const next = { ...item, isFavorite: !item.isFavorite, updatedAt: Date.now() }; await upsertCustomTemplate(next); setItems(await getCustomTemplates()); trackExtensionEvent('ext_personal_template_action', { action: next.isFavorite ? 'favorite' : 'unfavorite' }) }
   const remove = async (id: string) => {
     const confirmed = window.confirm(zh ? '删除这条个人提示词？此操作无法撤销。' : 'Delete this prompt? This action cannot be undone.')
@@ -79,23 +148,23 @@ export function PersonalAssets({ locale, onBack, draft = '', embedded = false, v
     {embedded && view === 'history' ? <>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-0 py-4">
         <h1 className="text-base font-semibold text-gray-900">{zh ? '优化历史' : 'History'}</h1>
-        <OptimizationHistoryList locale={locale} items={optimizationHistory} onItemsChange={setOptimizationHistory} savedPrompts={items} onSavedPromptsChange={setItems} />
+        <OptimizationHistoryList locale={locale} items={optimizationHistory} onItemsChange={setOptimizationHistory} savedPrompts={items} onSavedPromptsChange={setItems} onUpgrade={openPricing} />
       </div>
     </> : <>
     <header className="shrink-0 border-b bg-white px-4 py-3">
       {embedded ? <div className="flex items-center justify-between gap-2">
         <h1 className="text-base font-semibold text-gray-900">{zh ? '我的提示词' : 'My prompts'}</h1>
         <div className="flex shrink-0 items-center gap-2">
-          <button onClick={() => setEditing(blank())} disabled={items.length >= MAX_PERSONAL_TEMPLATES} className="h-[34px] rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">＋ {zh ? '新建提示词' : 'New prompt'}</button>
+          <button onClick={items.length >= MAX_PERSONAL_TEMPLATES ? () => openPricing() : () => setEditing(blank())} className="h-[34px] rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700">{items.length >= MAX_PERSONAL_TEMPLATES ? (zh ? '升级到 Pro' : 'Upgrade to Pro') : `＋ ${zh ? '新建提示词' : 'New prompt'}`}</button>
           <div className="relative">
             <button type="button" aria-label={zh ? '更多操作' : 'More actions'} aria-expanded={showMore} onClick={() => setShowMore(value => !value)} className="h-9 w-9 rounded-lg bg-gray-100 text-lg text-gray-600 hover:bg-gray-200">···</button>
             {showMore && <>
               <button className="fixed inset-0 z-20 cursor-default" aria-label={zh ? '关闭菜单' : 'Close menu'} onClick={() => setShowMore(false)} />
               <div className="absolute right-0 top-11 z-30 min-w-48 rounded-xl border border-gray-200 bg-white p-1 shadow-lg">
-                <button onClick={() => { setShowMore(false); importInput.current?.click() }} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">↥ {zh ? '导入提示词' : 'Import prompts'}</button>
+                <button onClick={() => { setShowMore(false); importInput.current?.click() }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"><Upload aria-hidden="true" size={16} strokeWidth={1.8} />{zh ? '导入提示词' : 'Import prompts'}</button>
                 <div className="my-1 border-t border-gray-100" />
-                <button onClick={() => { setShowMore(false); exportJson() }} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">↓ {zh ? '导出为 JSON' : 'Export as JSON'}</button>
-                <button onClick={() => { setShowMore(false); exportMarkdown() }} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">▤ {zh ? '导出为 Markdown' : 'Export as Markdown'}</button>
+                <button onClick={() => { setShowMore(false); exportJson() }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"><FileJson aria-hidden="true" size={16} strokeWidth={1.8} />{zh ? '导出为 JSON' : 'Export as JSON'}</button>
+                <button onClick={() => { setShowMore(false); exportMarkdown() }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"><FileText aria-hidden="true" size={16} strokeWidth={1.8} />{zh ? '导出为 Markdown' : 'Export as Markdown'}</button>
               </div>
             </>}
           </div>
@@ -118,14 +187,16 @@ export function PersonalAssets({ locale, onBack, draft = '', embedded = false, v
     </header>
     <div className="shrink-0 border-b border-gray-200 bg-white px-4 py-2">
       <label className="relative block"><svg aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input value={query} onChange={e => setQuery(e.target.value)} placeholder={zh ? '搜索我的提示词...' : 'Search my prompts...'} className="h-10 w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500" /></label>
-      <div className="mt-2 flex gap-1">{(['all','favorites','recent'] as Filter[]).map(value => <button key={value} onClick={() => setFilter(value)} className={`rounded-md px-3 py-1 text-sm ${filter === value ? 'bg-blue-50 font-medium text-blue-600' : 'text-gray-500 hover:bg-gray-50'}`}>{value === 'all' ? (zh ? '全部' : 'All') : value === 'favorites' ? (zh ? '收藏' : 'Favorites') : (zh ? '最近' : 'Recent')}</button>)}</div>
+      <div className="mt-2 flex gap-1">{(['all','favorites','recent'] as Filter[]).map(value => <button key={value} onClick={() => setFilter(value)} className={`rounded-md px-3 py-1 text-sm ${filter === value ? 'bg-blue-50 font-medium text-blue-600' : 'text-gray-500 hover:bg-gray-50'}`}>{value === 'all' ? (zh ? '全部' : 'All') : value === 'favorites' ? (zh ? '收藏' : 'Favorites') : (zh ? '最近 7 天' : 'Recent · 7 days')}</button>)}</div>
+      {filter === 'recent' && olderRecentCount > 0 && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-indigo-50 px-3 py-2"><p className="min-w-0 flex-1 text-xs leading-5 text-indigo-800">{zh ? `还有 ${olderRecentCount} 条 7 天前使用过的提示词。它们仍可在“全部”中查看；升级 Pro 可在 Recent 中查看全部时间的使用记录。` : `${olderRecentCount} prompts were used more than 7 days ago. They remain available in All; upgrade to Pro to see all-time Recent.`}</p><button type="button" onClick={() => openPricing('recent_history')} className="shrink-0 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">{zh ? '升级到 Pro' : 'Upgrade to Pro'}</button></div>}
     </div>
-    <div className="min-h-0 flex-1 overflow-y-auto bg-white p-4">{visible.length === 0 ? <div className="flex min-h-full flex-col items-center justify-center py-10 text-center"><svg aria-hidden="true" className="mb-4 h-10 w-10 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 3.75h12a1.5 1.5 0 0 1 1.5 1.5v15L12 16.5l-7.5 3.75v-15a1.5 1.5 0 0 1 1.5-1.5Z" /></svg><p className="text-base font-medium text-gray-800">{zh ? (query ? '没有找到匹配的提示词' : '还没有保存的提示词') : (query ? 'No matching prompts found' : 'No saved prompts yet')}</p><p className="mt-2 text-sm text-gray-500">{zh ? '保存并重复使用你常用的提示词。' : 'Save and reuse your favorite prompts.'}</p>{!query && <button onClick={() => setEditing(blank())} className="mt-3 text-sm font-medium text-blue-600 hover:text-blue-700">＋ {zh ? '创建第一个提示词' : 'Create your first prompt'}</button>}</div> : <div className="space-y-2">{visible.map(item => <div key={item.id} className="rounded-lg border border-gray-200 bg-white p-3"><div className="flex items-start gap-2"><div className="flex-1"><h2 className="text-sm font-medium text-gray-800">{item.title || (zh ? '未命名提示词' : 'Untitled prompt')}</h2><p className="mt-1 line-clamp-2 whitespace-pre-wrap text-xs text-gray-500">{item.prompt}</p></div><button onClick={() => toggleFavorite(item)} className="text-lg text-amber-400">{item.isFavorite ? '★' : '☆'}</button></div><div className="mt-2 flex items-center gap-1"><button onClick={() => copy(item)} className="rounded-md bg-blue-50 px-2.5 py-1 text-xs text-blue-600">{zh ? '复制' : 'Copy'}</button><button onClick={() => { setEditing(item); recordTemplateUse(item.id) }} className="rounded-md bg-gray-50 px-2.5 py-1 text-xs text-gray-600">{zh ? '复用/编辑' : 'Reuse / edit'}</button><button onClick={() => setHistory(item)} className="rounded-md bg-gray-50 px-2.5 py-1 text-xs text-gray-600">{zh ? '历史' : 'History'}</button><button onClick={() => remove(item.id)} className="ml-auto px-2 py-1 text-xs text-red-400">{zh ? '删除' : 'Delete'}</button></div></div>)}</div>}</div>
-    {!embedded && <div className="shrink-0 border-t bg-white p-3"><button disabled={items.length >= MAX_PERSONAL_TEMPLATES} onClick={() => setEditing(blank())} className="w-full rounded-lg bg-indigo-600 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-gray-300">{items.length >= MAX_PERSONAL_TEMPLATES ? (zh ? '已达到 10 条上限' : '10-prompt limit reached') : (zh ? '新建提示词' : 'New prompt' )}</button></div>}
+    <div className="min-h-0 flex-1 overflow-y-auto bg-white p-4">{visible.length === 0 ? <div className="flex min-h-full flex-col items-center justify-center py-10 text-center"><svg aria-hidden="true" className="mb-4 h-10 w-10 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 3.75h12a1.5 1.5 0 0 1 1.5 1.5v15L12 16.5l-7.5 3.75v-15a1.5 1.5 0 0 1 1.5-1.5Z" /></svg><p className="text-base font-medium text-gray-800">{zh ? (query ? '没有找到匹配的提示词' : filter === 'recent' ? '最近 7 天没有使用过的提示词' : '还没有保存的提示词') : (query ? 'No matching prompts found' : filter === 'recent' ? 'No prompts used in the last 7 days' : 'No saved prompts yet')}</p><p className="mt-2 text-sm text-gray-500">{filter === 'recent' ? (zh ? '插入或复制过的提示词会在 7 天内显示；更早的仍可在“全部”中找到。' : 'Prompts you insert or copy appear here for 7 days. Older prompts remain in All.') : (zh ? '保存并重复使用你常用的提示词。' : 'Save and reuse your favorite prompts.')}</p>{!query && filter !== 'recent' && <button onClick={() => setEditing(blank())} className="mt-3 text-sm font-medium text-blue-600 hover:text-blue-700">＋ {zh ? '创建第一个提示词' : 'Create your first prompt'}</button>}</div> : <div className="space-y-2">{visible.map(item => <div key={item.id} className="rounded-lg border border-gray-200 bg-white p-3"><div className="flex items-start gap-2"><div className="flex-1"><h2 className="text-sm font-medium text-gray-800">{item.title || (zh ? '未命名提示词' : 'Untitled prompt')}</h2><p className="mt-1 line-clamp-2 whitespace-pre-wrap text-xs text-gray-500">{item.prompt}</p></div><button onClick={() => toggleFavorite(item)} className="text-lg text-amber-400">{item.isFavorite ? '★' : '☆'}</button></div><div className="mt-2 flex flex-wrap items-center gap-1"><button onClick={() => void insert(item)} className="rounded-md bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-600 hover:bg-blue-100">{zh ? '插入' : 'Insert'}</button><button onClick={() => void copy(item)} className="rounded-md bg-gray-50 px-2.5 py-1 text-xs text-gray-600 hover:bg-gray-100">{zh ? '复制' : 'Copy'}</button><button onClick={() => setViewing(item)} className="rounded-md bg-gray-50 px-2.5 py-1 text-xs text-gray-600 hover:bg-gray-100">{zh ? '查看' : 'View'}</button><button onClick={() => setEditing(item)} className="rounded-md bg-gray-50 px-2.5 py-1 text-xs text-gray-600 hover:bg-gray-100">{zh ? '编辑' : 'Edit'}</button><button onClick={() => setHistory(item)} className="rounded-md bg-gray-50 px-2.5 py-1 text-xs text-gray-600 hover:bg-gray-100">{zh ? '历史' : 'History'}</button><button onClick={() => void remove(item.id)} className="ml-auto px-2 py-1 text-xs text-red-400 hover:text-red-600">{zh ? '删除' : 'Delete'}</button></div></div>)}</div>}</div>
+    {!embedded && <div className="shrink-0 border-t bg-white p-3"><button onClick={items.length >= MAX_PERSONAL_TEMPLATES ? () => openPricing() : () => setEditing(blank())} className="w-full rounded-lg bg-indigo-600 py-2 text-xs font-semibold text-white hover:bg-indigo-700">{items.length >= MAX_PERSONAL_TEMPLATES ? (zh ? '升级到 Pro 以添加更多' : 'Upgrade to Pro for more') : (zh ? '新建提示词' : 'New prompt' )}</button></div>}
     {notice && <div className="fixed bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-gray-900 px-3 py-2 text-xs text-white">{notice}</div>}
     {editing && <Editor locale={locale} item={editing} onCancel={() => setEditing(null)} onSave={async item => { try { const action = items.some(existing => existing.id === item.id) ? 'update' : 'create'; await upsertCustomTemplate(item); setItems(await getCustomTemplates()); trackExtensionEvent('ext_personal_template_action', { action }); setEditing(null); flash(zh ? '模板已保存' : 'Template saved') } catch { flash(zh ? '个人模板最多保存 10 个' : 'You can save up to 10 personal templates') } }} />}
+    {viewing && <PromptView locale={locale} item={viewing} onClose={() => setViewing(null)} />}
     {history && <History locale={locale} item={history} onClose={() => setHistory(null)} />}
-    {showOptimizationHistory && <OptimizationHistory locale={locale} items={optimizationHistory} onItemsChange={setOptimizationHistory} savedPrompts={items} onSavedPromptsChange={setItems} onClose={() => setShowOptimizationHistory(false)} />}
+    {showOptimizationHistory && <OptimizationHistory locale={locale} items={optimizationHistory} onItemsChange={setOptimizationHistory} savedPrompts={items} onSavedPromptsChange={setItems} onUpgrade={openPricing} onClose={() => setShowOptimizationHistory(false)} />}
     </>}
   </div>
 }
@@ -133,15 +204,17 @@ export function PersonalAssets({ locale, onBack, draft = '', embedded = false, v
 function Editor({ locale, item, onCancel, onSave }: { locale: Locale; item: PersonalTemplate; onCancel: () => void; onSave: (item: PersonalTemplate) => void }) {
   const zh = locale === 'zh'; const [draft, setDraft] = useState(item)
   const save = () => { if (!draft.title.trim() || !draft.prompt.trim()) return; const changed = item.prompt !== draft.prompt; onSave({ ...draft, title: draft.title.trim(), prompt: draft.prompt.trim(), updatedAt: Date.now(), versions: changed ? [{ id: crypto.randomUUID(), prompt: item.prompt, createdAt: Date.now() }, ...item.versions].slice(0, 20) : item.versions }) }
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full rounded-2xl bg-white p-4 shadow-2xl"><h2 className="text-base font-semibold">{zh ? '保存个人模板' : 'Save personal template'}</h2><p className="mt-1 text-xs text-gray-400">{zh ? '填写标题 → 检查内容 → 保存' : 'Name it, review it, save it'}</p><input autoFocus value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder={zh ? '模板名称' : 'Template name'} className="mt-4 w-full rounded-lg border px-3 py-2 text-sm" /><textarea value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} placeholder={zh ? '用途说明（可选）' : 'Description (optional)'} className="mt-2 w-full rounded-lg border px-3 py-2 text-xs" rows={2} /><textarea value={draft.prompt} onChange={e => setDraft({ ...draft, prompt: e.target.value })} placeholder={zh ? 'Prompt 内容' : 'Prompt content'} className="mt-2 w-full rounded-lg border px-3 py-2 text-sm" rows={7} /><div className="mt-3 flex justify-end gap-2"><button onClick={onCancel} className="rounded-lg border px-3 py-2 text-xs text-gray-600">{zh ? '取消' : 'Cancel'}</button><button disabled={!draft.title.trim() || !draft.prompt.trim()} onClick={save} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{zh ? '保存模板' : 'Save template'}</button></div></div></div>
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full rounded-2xl bg-white p-4 shadow-2xl"><h2 className="text-base font-semibold">{zh ? '新建提示词' : 'New prompt'}</h2><input autoFocus value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder={zh ? '提示词标题' : 'Prompt title'} className="mt-4 w-full rounded-lg border px-3 py-2 text-sm" /><textarea value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} placeholder={zh ? '用途简介（可选）' : 'Short description (optional)'} className="mt-2 w-full rounded-lg border px-3 py-2 text-xs" rows={2} /><textarea value={draft.prompt} onChange={e => setDraft({ ...draft, prompt: e.target.value })} placeholder={zh ? '提示词内容' : 'Prompt content'} className="mt-2 w-full rounded-lg border px-3 py-2 text-sm" rows={7} /><div className="mt-3 flex justify-end gap-2"><button onClick={onCancel} className="rounded-lg border px-3 py-2 text-xs text-gray-600">{zh ? '取消' : 'Cancel'}</button><button disabled={!draft.title.trim() || !draft.prompt.trim()} onClick={save} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{zh ? '保存提示词' : 'Save prompt'}</button></div></div></div>
 }
 
-function History({ locale, item, onClose }: { locale: Locale; item: PersonalTemplate; onClose: () => void }) { const zh = locale === 'zh'; return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"><div className="max-h-[80vh] w-full overflow-y-auto rounded-2xl bg-white p-4"><div className="flex justify-between"><h2 className="text-sm font-semibold">{zh ? '版本历史与对比' : 'Version history & compare'}</h2><button onClick={onClose}>×</button></div><div className="mt-3 rounded-lg bg-indigo-50 p-3"><p className="mb-1 text-[10px] text-indigo-600">{zh ? '当前版本' : 'Current version'}</p><pre className="whitespace-pre-wrap text-xs text-gray-700">{item.prompt}</pre></div>{item.versions.map((version, index) => <div key={version.id} className="mt-2 rounded-lg border p-3"><p className="mb-1 text-[10px] text-gray-400">{zh ? `历史版本 ${item.versions.length - index}` : `Previous version ${item.versions.length - index}`}</p><pre className="whitespace-pre-wrap text-xs text-gray-500">{version.prompt}</pre></div>)}</div></div> }
-function OptimizationHistoryList({ locale, items, onItemsChange, savedPrompts, onSavedPromptsChange }: { locale: Locale; items: OptimizationHistoryEntry[]; onItemsChange: (items: OptimizationHistoryEntry[]) => void; savedPrompts: PersonalTemplate[]; onSavedPromptsChange: (items: PersonalTemplate[]) => void }) {
+function History({ locale, item, onClose }: { locale: Locale; item: PersonalTemplate; onClose: () => void }) { const zh = locale === 'zh'; return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"><div className="max-h-[80vh] w-full overflow-y-auto rounded-2xl bg-white p-4"><div className="flex items-center justify-between"><h2 className="text-sm font-semibold">{zh ? '版本历史与对比' : 'Version history & compare'}</h2><button type="button" onClick={onClose} aria-label={zh ? '关闭' : 'Close'} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"><X aria-hidden="true" size={18} strokeWidth={2} /></button></div><div className="mt-3 rounded-lg bg-indigo-50 p-3"><p className="mb-1 text-[10px] text-indigo-600">{zh ? '当前版本' : 'Current version'}</p><pre className="whitespace-pre-wrap text-xs text-gray-700">{item.prompt}</pre></div>{item.versions.map((version, index) => <div key={version.id} className="mt-2 rounded-lg border p-3"><p className="mb-1 text-[10px] text-gray-400">{zh ? `历史版本 ${item.versions.length - index}` : `Previous version ${item.versions.length - index}`}</p><pre className="whitespace-pre-wrap text-xs text-gray-500">{version.prompt}</pre></div>)}</div></div> }
+function PromptView({ locale, item, onClose }: { locale: Locale; item: PersonalTemplate; onClose: () => void }) { const zh = locale === 'zh'; return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"><section role="dialog" aria-modal="true" aria-labelledby="prompt-view-title" className="flex max-h-[80vh] w-full flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-2xl"><header className="flex items-center justify-between gap-3"><div className="min-w-0"><h2 id="prompt-view-title" className="truncate text-base font-semibold text-gray-900">{item.title || (zh ? '未命名提示词' : 'Untitled prompt')}</h2>{item.description && <p className="mt-1 text-xs text-gray-500">{item.description}</p>}</div><button type="button" onClick={onClose} aria-label={zh ? '关闭' : 'Close'} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"><X aria-hidden="true" size={18} strokeWidth={2} /></button></header><pre className="mt-3 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm leading-6 text-gray-700">{item.prompt}</pre><footer className="mt-3 flex justify-end"><button type="button" onClick={onClose} className="rounded-lg border px-3 py-2 text-xs text-gray-600 hover:bg-gray-50">{zh ? '关闭' : 'Close'}</button></footer></section></div> }
+function OptimizationHistoryList({ locale, items, onItemsChange, savedPrompts, onSavedPromptsChange, onUpgrade }: { locale: Locale; items: OptimizationHistoryEntry[]; onItemsChange: (items: OptimizationHistoryEntry[]) => void; savedPrompts: PersonalTemplate[]; onSavedPromptsChange: (items: PersonalTemplate[]) => void; onUpgrade: () => void }) {
   const zh = locale === 'zh'
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [savingId, setSavingId] = useState<string | null>(null)
+  const [savingDraft, setSavingDraft] = useState<PersonalTemplate | null>(null)
   const [notice, setNotice] = useState('')
   const flash = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 1800) }
   const filtered = items
@@ -158,13 +231,13 @@ function OptimizationHistoryList({ locale, items, onItemsChange, savedPrompts, o
       const currentPrompts = await getCustomTemplates()
       if (currentPrompts.some(prompt => prompt.id === promptId)) {
         onSavedPromptsChange(currentPrompts)
+        setSavingId(null)
         return
       }
-      const title = item.originalText.replace(/\s+/g, ' ').trim().slice(0, 60) || (zh ? '历史提示词' : 'Saved prompt')
       const now = Date.now()
-      await upsertCustomTemplate({
+      setSavingDraft({
         id: promptId,
-        title,
+        title: summarizePromptTitle(item.optimizedText, locale),
         description: '',
         prompt: item.optimizedText,
         category: 'writing',
@@ -175,10 +248,22 @@ function OptimizationHistoryList({ locale, items, onItemsChange, savedPrompts, o
         useCount: 0,
         versions: [],
       })
-      onSavedPromptsChange(await getCustomTemplates())
-      flash(translate(locale, 'toast.savedToMyPrompts'))
     } catch (error) {
       flash(error instanceof Error && error.message === 'PERSONAL_TEMPLATE_LIMIT' ? translate(locale, 'toast.myPromptsLimit') : (zh ? '保存失败，请重试' : 'Could not save. Please try again.'))
+      setSavingId(null)
+    }
+  }
+  const saveDraft = async (template: PersonalTemplate) => {
+    try {
+      await upsertCustomTemplate(template)
+      onSavedPromptsChange(await getCustomTemplates())
+      setSavingDraft(null)
+      flash(translate(locale, 'toast.savedToMyPrompts'))
+    } catch (error) {
+      if (error instanceof Error && error.message === 'PERSONAL_TEMPLATE_LIMIT') {
+        setSavingDraft(null)
+        onUpgrade()
+      } else flash(zh ? '保存失败，请重试' : 'Could not save. Please try again.')
     } finally {
       setSavingId(null)
     }
@@ -237,7 +322,8 @@ function OptimizationHistoryList({ locale, items, onItemsChange, savedPrompts, o
       </div>
     </section>)}
     {notice && <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-gray-900 px-3 py-2 text-xs text-white" role="status">{notice}</div>}
+    {savingDraft && <Editor locale={locale} item={savingDraft} onCancel={() => { setSavingDraft(null); setSavingId(null) }} onSave={saveDraft} />}
   </div>
 }
-function OptimizationHistory({ locale, items, onItemsChange, savedPrompts, onSavedPromptsChange, onClose }: { locale: Locale; items: OptimizationHistoryEntry[]; onItemsChange: (items: OptimizationHistoryEntry[]) => void; savedPrompts: PersonalTemplate[]; onSavedPromptsChange: (items: PersonalTemplate[]) => void; onClose: () => void }) { const zh = locale === 'zh'; return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"><div className="max-h-[80vh] w-full overflow-y-auto rounded-2xl bg-white p-4"><div className="flex justify-between"><h2 className="text-sm font-semibold">{zh ? '优化历史' : 'Optimization history'}</h2><button onClick={onClose}>×</button></div><OptimizationHistoryList locale={locale} items={items} onItemsChange={onItemsChange} savedPrompts={savedPrompts} onSavedPromptsChange={onSavedPromptsChange} /></div></div> }
+function OptimizationHistory({ locale, items, onItemsChange, savedPrompts, onSavedPromptsChange, onUpgrade, onClose }: { locale: Locale; items: OptimizationHistoryEntry[]; onItemsChange: (items: OptimizationHistoryEntry[]) => void; savedPrompts: PersonalTemplate[]; onSavedPromptsChange: (items: PersonalTemplate[]) => void; onUpgrade: () => void; onClose: () => void }) { const zh = locale === 'zh'; return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"><div className="max-h-[80vh] w-full overflow-y-auto rounded-2xl bg-white p-4"><div className="flex justify-between"><h2 className="text-sm font-semibold">{zh ? '优化历史' : 'Optimization history'}</h2><button onClick={onClose}>×</button></div><OptimizationHistoryList locale={locale} items={items} onItemsChange={onItemsChange} savedPrompts={savedPrompts} onSavedPromptsChange={onSavedPromptsChange} onUpgrade={onUpgrade} /></div></div> }
 function download(name: string, content: string, type: string) { const url = URL.createObjectURL(new Blob([content], { type })); const link = document.createElement('a'); link.href = url; link.download = name; link.click(); URL.revokeObjectURL(url) }

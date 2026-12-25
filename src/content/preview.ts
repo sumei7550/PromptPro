@@ -155,6 +155,7 @@ const RESULT_STYLES = `
   .maximize svg { width: 18px; height: 18px; }
   .close:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid rgba(99, 102, 241, .3); outline-offset: 2px; }
   .body { min-height: 0; max-height: none; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; padding: 4px 28px 18px; }
+  [hidden] { display: none !important; }
   .notice, .error {
     margin: 0 0 12px;
     padding: 9px 11px;
